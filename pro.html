@@ -662,6 +662,15 @@ img.phmiss{outline:2px dashed var(--rec);outline-offset:-2px}
 .phcap{display:grid;gap:2px;min-width:0;overflow-wrap:anywhere}
 .pharow-t{display:flex;gap:4px;flex:none}
 .pharow-t .phq{width:40px;height:40px}
+.pxdays{display:flex;flex-direction:column;gap:4px;margin:6px 0}
+.pxrow{display:flex;align-items:center;gap:8px;padding:6px 4px;border-bottom:1px solid var(--line,rgba(128,128,128,.3))}
+.pxrow input{width:22px;height:22px;flex:0 0 auto}
+.pxrow b{flex:0 0 auto}
+.pxrow small{flex:1 1 auto;min-width:0}
+.pxfiles{display:flex;flex-direction:column;gap:6px;margin:6px 0}
+.pxfile{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:6px 4px;border-bottom:1px solid var(--line,rgba(128,128,128,.3))}
+.pxfile span{flex:1 1 12em;min-width:0;overflow-wrap:anywhere}
+.pxfile button{flex:0 0 auto;padding:6px 12px}
 .nextbadge{font-size:.6rem;background:var(--accent);color:var(--accent-ink);border-radius:6px;padding:2px 6px;margin-left:6px;vertical-align:middle;font-weight:700}
 </style>
 </head>
@@ -993,7 +1002,7 @@ img.phmiss{outline:2px dashed var(--rec);outline-offset:-2px}
     <h2 id="mgTitle" tabindex="-1" autofocus>データを統合する</h2>
     <p class="help">分担して調査したデータを、今開いている調査「<b id="mgTo"></b>」にまとめます。事前入力の列（樹番号・果実番号など）の値で同じ個体を見つけ、空いているセルを埋めます。値が食い違うセルは、どれを使うか選べます。</p>
     <div class="addrow">
-      <label class="add filebtn" for="mgFile">ファイルを選ぶ<small class="ver" style="display:block">ほかの人のバックアップ（.json）。複数選べます</small><input type="file" id="mgFile" accept=".json,.zip,.txt,application/json" multiple hidden></label>
+      <label class="add filebtn" for="mgFile">ファイルを選ぶ<small class="ver" style="display:block">ほかの人のバックアップ（.json・.zip・軽いバックアップ）。複数選べます</small><input type="file" id="mgFile" accept=".json,.zip,.txt,application/json" multiple hidden></label>
       <label class="field" style="flex:1 1 12em"><b>この端末の別の調査から</b><select id="mgSv"></select></label>
     </div>
     <div id="mgSrcList" class="mgopt2"></div>
@@ -1162,13 +1171,40 @@ img.phmiss{outline:2px dashed var(--rec);outline-offset:-2px}
   </div>
 </dialog>
 
+<dialog id="pxDlg" aria-labelledby="pxTitle">
+  <div class="sheet">
+    <div class="sheethead"><h2 id="pxTitle" tabindex="-1" autofocus>写真を渡す・書き出す</h2><span class="ver" id="pxSub"></span></div>
+    <fieldset class="fbody"><legend>1. 軽いバックアップ（渡す用）</legend>
+      <p class="help">データと小さい画像だけを1つの .zip にします。小さいので、メールなどで送れます。受け取った端末で「ファイルを読み込む」「ファイルから作る」「データを統合する」に入れると、値と小さい画像が出ます。<b>原寸の写真は入らないので、保管用にはなりません</b>（原寸は、撮った端末と、下の 2. で書き出した先にあります）。</p>
+      <label class="field"><b>画像の大きさ</b><select id="pxLitePx"><option value="240">小さい画像（240px）</option><option value="800">見る用（800px）</option></select></label>
+      <p class="help">小さい画像は一覧で見る用で、100枚で約 2 MB。見る用は、写真の様子を確かめたいとき用で、100枚で約 10 MB。</p>
+      <div class="addrow"><button type="button" class="add" id="pxLiteGo">軽いバックアップを作る</button></div>
+      <div id="pxLiteFile" class="pxfiles"></div>
+    </fieldset>
+    <fieldset class="fbody"><legend>2. 原寸の写真を書き出す（番号のまま）</legend>
+      <p class="help">原寸の写真を、写真の番号の名前（ph_….jpg）のまま書き出します。受け取った端末では、先に 1. を読み込み、写真一覧の「写真を戻す」でこの .zip（または写真のフォルダーの .jpg）を選ぶと、原寸が付きます。どの順で戻しても同じです。</p>
+      <div id="pxDays" class="pxdays"></div>
+      <label class="toggle" for="pxNewOnly"><span>まだ渡していない写真だけ<small class="ver" style="display:block">オフにすると、渡し済みの写真も入れます</small></span><input type="checkbox" id="pxNewOnly" checked></label>
+      <div class="sumctl"><label class="field"><b>1つのファイルの大きさ</b><select id="pxCap"><option value="none">上限なし（選んだ分を1つに）</option><option value="gmail">メール向け（約 17 MB まで。ツールの目安）</option><option value="mb">自分で決める</option></select></label>
+        <label class="field" id="pxCapBox" hidden><b>上限（MB）</b><input type="number" id="pxCapMB" inputmode="decimal" min="1" step="1" value="50"></label></div>
+      <span class="ver" id="pxSum"></span>
+      <div class="addrow"><button type="button" class="add" id="pxMake">書き出すファイルを決める（.zip）</button><button type="button" class="add" id="pxFolder" hidden>フォルダーへ書き出す<small class="ver" style="display:block">USB メモリなどのフォルダーに、まだ無い写真だけを書き足す</small></button></div>
+      <div id="pxFiles" class="pxfiles"></div>
+      <div class="addrow"><button type="button" class="ghost" id="pxUnmark">渡し済みの印を消す（選んだ調査日）</button></div>
+    </fieldset>
+    <span class="ver" id="pxOut" aria-live="polite"></span>
+    <div class="actions"><button type="button" id="pxClose">閉じる</button></div>
+  </div>
+</dialog>
+
 <dialog id="phAllDlg" aria-labelledby="phAllTitle">
   <div class="sheet">
     <div class="sheethead"><h2 id="phAllTitle" tabindex="-1" autofocus>写真一覧</h2><span class="ver" id="phAllSub"></span></div>
     <div class="sumctl" id="phAllScopeBox"><label class="field"><b>出す範囲</b><select id="phAllScope"><option value="day">今の調査日</option><option value="all">全部の調査日</option></select></label></div>
     <div id="phAllList"></div>
     <div class="addrow"><button type="button" class="add" id="phAllZip">写真をまとめて保存（.zip）<small class="ver" style="display:block">分かりやすい名前の写真と、対応の表（CSV）</small></button></div>
-    <div class="addrow" id="phAllMissBox" hidden><label class="add filebtn" for="phAllRestore">写真を戻す<small class="ver" style="display:block">この端末に画像のない写真を、バックアップの写真（.zip・写真のフォルダーの .jpg）から戻します</small><input type="file" id="phAllRestore" accept=".zip,.jpg,.jpeg,image/jpeg" multiple hidden></label></div>
+    <div class="addrow"><button type="button" class="add" id="phAllPx">写真を渡す・書き出す<small class="ver" style="display:block">軽いバックアップ（メールで送れる大きさ）・原寸の写真を番号のまま書き出す</small></button></div>
+    <div class="addrow" id="phAllMissBox" hidden><label class="add filebtn" for="phAllRestore">写真を戻す<small class="ver" style="display:block">この端末に画像・原寸のない写真を、書き出した写真・バックアップの写真（.zip・写真のフォルダーや USB メモリの .jpg）から戻します</small><input type="file" id="phAllRestore" accept=".zip,.jpg,.jpeg,image/jpeg" multiple hidden></label></div>
     <span class="ver" id="phAllOut" aria-live="polite"></span>
     <div class="actions"><button type="button" id="phAllClose">閉じる</button></div>
   </div>
@@ -1404,6 +1440,7 @@ img.phmiss{outline:2px dashed var(--rec);outline-offset:-2px}
         <label class="add filebtn" for="ioFile">ファイルを読み込む<input type="file" id="ioFile" accept=".json,.zip,.csv,.xlsx,.xls,.txt" hidden></label>
         <button type="button" class="add" id="ioXi">これまでのデータを足す（Excel・CSV）<small class="ver" style="display:block">系統・番号ごとの表を、年ごとの値として今の調査に足す</small></button>
       </div>
+      <div class="addrow"><button type="button" class="add" id="ioPx">写真を渡す・書き出す<small class="ver" style="display:block">軽いバックアップ（データと小さい画像。メールで送れる大きさ）・原寸の写真を番号のまま書き出す（USB メモリなど）</small></button></div>
       <label class="toggle" for="sBkPh"><span>バックアップに写真を入れる（この端末）<small class="ver" style="display:block">オン：写真つきの .zip（自動保存のフォルダーでは、となりの「調査名_写真」フォルダーに新しい写真だけを書き足します）。オフ：写真を入れない軽い .json（写真は「写真一覧」の「まとめて保存」で別に保存）</small></span><input type="checkbox" id="sBkPh"></label>
       <span class="ver" id="ioOut"></span>
       <span class="ver" id="ioStore"></span>
@@ -2983,7 +3020,7 @@ let rec=null, listening=false, ttsPause=false, processed=new Set(), wake=null, g
 /* 声の取り消しの間隔：voiceCtx＝処理中の発話の番号（ボタン・手入力は0） */
 let voiceCtx=0, utterSeq=0, lastVoiceUndo=0, undoUtter=-1, undoBlocked=false;
 const ECHO_RE=/^(撮りました|とりました|写真の列です|カメラのボタンを押してください|消しました|けしました|ケシマシタ|まとめて取り消しました|まとめて消しました|聞き取れません|聞き取れませんでした|ききとれません|入力できません|復唱します)$/;
-const APP_VER="Pro 5.1（2026-12-04）";
+const APP_VER="Pro 5.1.1（2026-12-07）";
 function makeRec(){
   const r=new SR(); r.lang="ja-JP"; r.interimResults=true; r.maxAlternatives=1;
   r.continuous=(S.mode==="cont");
@@ -5101,7 +5138,7 @@ async function importFile(f,asNew){
       const j=JSON.parse(new TextDecoder().decode(await e.bytes()));
       if(!j||j.app!=="koe-yacho-v2"||!j.S||!Array.isArray(j.D)){ ioMsg("声で野帳 Pro（2）のバックアップファイルではありません。"); return; }
       job=()=>importJson(j);
-      after=async()=>{ const r=await phImportZip(z,svId); render(); note(`バックアップを読み込みました（調査日 ${allDates().length}回、${listLen()||D.length}個体、写真 ${r.ok}枚`+(r.ng?`、読めなかった写真 ${r.ng}枚`:"")+"）"); };
+      after=async()=>{ const r=await phImportZip(z,svId); render(); note(`バックアップを読み込みました（調査日 ${allDates().length}回、${listLen()||D.length}個体、写真 ${r.ok+r.lite}枚`+(r.ng?`、読めなかった写真 ${r.ng}枚`:"")+"）"+phLiteText(r)); };
     }
     else if(name.endsWith(".csv")||name.endsWith(".txt")){ const rows=parseCsv(await f.text()); job=()=>importTable(rows); }
     else if(name.endsWith(".xlsx")||name.endsWith(".xls")){
@@ -6179,7 +6216,8 @@ function mgConv(v,it){
 }
 function mgBuild(){
   const addRows=$("#mgAddRows").checked, addItems=$("#mgAddItems").checked;
-  const P={newItems:[],newRows:[],fill:[],same:0,conf:[],skipNoKey:0,skipNew:0,skipType:0,byRow:false,becomeTs:false,dates:new Set(),ex:[],dupT:0};
+  const P={newItems:[],newRows:[],fill:[],same:0,conf:[],skipNoKey:0,skipNew:0,skipType:0,byRow:false,becomeTs:false,dates:new Set(),ex:[],dupT:0,phAdd:0,gph:[],gphN:0};
+  const gq=[];
   const tIds=idItems();
   /* 新しく足す項目（ファイルをまたいで名前でまとめる） */
   const newByName=new Map();
@@ -6212,6 +6250,9 @@ function mgBuild(){
     /* 今の調査の個体の索引 */
     const tIndex=new Map();
     if(kt.length) for(let r=0;r<Math.max(R0,listLen());r++){ const k=kt.map(t=>mgKey(D[r]?.[t.id])).join("\u0001"); if(!kt.some(t=>hasVal(D[r]?.[t.id]))) continue; if(tIndex.has(k)) P.dupT++; else tIndex.set(k,r); }
+    /* 5.1.1：グループ写真（個体をまたぐので、行ではなく調査日と名前で合わせる） */
+    (Array.isArray(src.j.S.gph)?src.j.S.gph:[]).forEach(g=>{ if(!g||typeof g!=="object") return; const ids=phIds(g.p); if(!ids.length) return;
+      gq.push({id:typeof g.id==="string"&&/^g_[a-z0-9]+$/.test(g.id)?g.id:"",d:useDate(typeof g.d==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(g.d)?g.d:S.curDate),name:String(g.name||"").slice(0,80),memo:String(g.memo||"").slice(0,300),ids}); });
     const sD=src.j.D||[], dates=mgDates(src.j);
     const sRows=Math.max(sD.length,...Object.values(dates).map(a=>a.length));
     for(let r=0;r<sRows;r++){
@@ -6245,11 +6286,20 @@ function mgBuild(){
   /* 埋める・同じ・食い違いに分ける */
   cells.forEach(c=>{
     const tv=P.newItems.includes(c.it)?undefined:mgGet(c.d,c.r,c.it.id);
+    /* 5.1.1：写真の列は食い違いにしない。今の写真の後ろに、取り込み元の写真を足す（どちらも残す） */
+    if(isPhoto(c.it)){ const have=phIds(tv), all=[...have]; c.cands.forEach(x=>phIds(x.v).forEach(p=>{ if(!all.includes(p)) all.push(p); }));
+      if(all.length===have.length) P.same++; else { P.fill.push({...c,v:all.join(" ")}); if(have.length) P.phAdd++; } return; }
     const uniq=[]; c.cands.forEach(x=>{ if(!uniq.some(u=>mgSame(u.v,x.v))) uniq.push(x); });
     if(!hasVal(tv)){ if(uniq.length===1) P.fill.push({...c,v:uniq[0].v}); else P.conf.push({...c,tv:undefined,opts:uniq,pick:0}); }
     else { const diff=uniq.filter(u=>!mgSame(u.v,tv)); if(!diff.length) P.same++; else P.conf.push({...c,tv,opts:[{src:-1,v:tv},...diff],pick:0}); }
   });
   P.conf.sort((a,b)=>a.d.localeCompare(b.d)||a.r-b.r);
+  /* グループ写真：同じ id、または同じ調査日・同じ名前のグループには写真を足し、なければグループごと足す（今の調査は書き換えず、足す分だけを控える） */
+  const gw=(S.gph||[]).map(g=>({g,ids:phIds(g.p),add:[]}));
+  gq.forEach(q=>{ let t=(q.id&&gw.find(x=>x.g.id===q.id))||gw.find(x=>x.g.d===q.d&&(x.g.name||"")===q.name);
+    if(!t){ t={g:{id:q.id&&!gw.some(x=>x.g.id===q.id)?q.id:"g_"+uid(),d:q.d,name:q.name,memo:q.memo,p:""},ids:[],add:[],isNew:true}; gw.push(t); }
+    q.ids.forEach(p=>{ if(!t.ids.includes(p)&&!t.add.includes(p)){ t.add.push(p); P.gphN++; } }); });
+  P.gph=gw.filter(t=>t.add.length);
   return P;
 }
 /* 個体の名前（新しく足す個体は、取り込み元の事前入力の値で） */
@@ -6270,6 +6320,8 @@ function mgDraw(){
   li.push(`<li>空いているセルを埋める：<b>${P.fill.length}</b>件</li>`);
   li.push(`<li>同じ値（そのまま）：${P.same}件</li>`);
   li.push(`<li>食い違い（下で選ぶ）：<b>${P.conf.length}</b>件</li>`);
+  if(P.phAdd) li.push(`<li>写真の列で、両方に写真があるセル：${P.phAdd}件（どちらの写真も残します）</li>`);
+  if(P.gph.length) li.push(`<li>グループ写真を取り込む：${P.gph.length}グループ・${P.gphN}枚</li>`);
   if(P.newRows.length) li.push(`<li>個体リストにない個体を最後に足す：${P.newRows.length}個体</li>`);
   if(P.skipNew) li.push(`<li class="mgwarn">個体リストにない個体 ${P.skipNew}行は入れません（上の「足す」に印を付けると入ります）</li>`);
   if(P.newItems.length) li.push(`<li>今の調査にない項目を足す：${esc(P.newItems.map(x=>x.name).join("・"))}</li>`);
@@ -6285,7 +6337,7 @@ function mgDraw(){
     <div class="addrow"><button type="button" class="add" data-all="0">すべて「${P.conf.some(c=>hasVal(c.tv))?"今の値":esc(mgSrcName(P.conf[0].opts[0].src))}」にする</button><button type="button" class="add" data-all="1">すべて取り込む値にする</button></div>`+
     cs.map((c,k)=>`<div class="mgc"><div class="mgcl">${S.ts||P.becomeTs?esc(c.d)+"　":""}${esc(mgRowLabel(c.r))}　<b>${esc(c.it.name)}</b></div><div class="mgopts">${c.opts.map((o,i)=>`<label><input type="radio" name="mgc${k}" data-k="${k}" value="${i}"${c.pick===i?" checked":""}><span>${esc(mgSrcName(o.src))}</span><b>${esc(fmt(o.v,c.it))}</b></label>`).join("")}</div></div>`).join("")+
     (P.conf.length>MAX?`<p class="help">ほかに${P.conf.length-MAX}件あります（上の「すべて…」で選んだ値になります）。</p>`:""):"";
-  $("#mgGo").disabled=!(nCells||P.newRows.length||P.newItems.length||P.ex.length);
+  $("#mgGo").disabled=!(nCells||P.newRows.length||P.newItems.length||P.ex.length||P.gph.length);
   $("#mgGo").textContent=`統合する（${nCells}セル）`;
 }
 async function mgOpen(){
@@ -6295,11 +6347,11 @@ async function mgOpen(){
   $("#mgSv").disabled=svGet().list.length<2;
   mgDraw(); if($("#svDlg").open) $("#svDlg").close(); if($("#dlg").open) $("#dlg").close(); $("#mgDlg").showModal();
 }
-function mgAdd(label,j){
+function mgAdd(label,j,sv){
   if(!j||!j.S||!Array.isArray(j.S.items)){ $("#mgOut").textContent=`${label}：声で野帳 Pro のデータではありません。`; return; }
   const meas0=j.S.items.filter(x=>x.role!=="id").map(x=>x.id), rowsN=(j.D||[]).length;
   const dn=Object.entries(mgDates(j)).filter(([,rows])=>rows.some(r=>meas0.some(id=>hasVal(r?.[id])))).length;
-  mgSrc.push({label,j,info:`${j.S.name||"調査"}・${rowsN}行・値のある調査日 ${dn}回`});
+  mgSrc.push({label,j,sv:sv||"",info:`${j.S.name||"調査"}・${rowsN}行・値のある調査日 ${dn}回`});
   mgDraw();
 }
 $("#mgFile").onchange=async e=>{
@@ -6319,7 +6371,7 @@ $("#mgFile").onchange=async e=>{
 $("#mgSv").onchange=async e=>{
   const id=e.target.value; e.target.value=""; if(!id) return;
   let j=null; try{ j=await stGet(id); }catch(err){}
-  const ent=svGet().list.find(x=>x.id===id); mgAdd(`この端末の「${ent?.name||"調査"}」`,j);
+  const ent=svGet().list.find(x=>x.id===id); mgAdd(`この端末の「${ent?.name||"調査"}」`,j,id);
 };
 $("#mgSrcList").addEventListener("click",e=>{ const b=e.target.closest("button[data-rm]"); if(!b) return; mgSrc.splice(+b.dataset.rm,1); mgDraw(); });
 ["mgAddRows","mgAddItems"].forEach(id=>$("#"+id).addEventListener("change",mgDraw));
@@ -6339,11 +6391,16 @@ $("#mgGo").onclick=()=>{
   P.newRows.forEach(nr=>{ ensureRow(nr.r); Object.assign(D[nr.r],nr.ids); });
   P.ex.forEach(x=>{ ensureRow(x.r); D[x.r]._ex=x.ex; D[x.r]._why=x.why; });
   P.fill.forEach(c=>mgSet(c.d,c.r,c.it.id,c.v));
+  if(P.gph.length){ S.gph=Array.isArray(S.gph)?S.gph:[]; P.gph.forEach(t=>{ if(t.isNew) S.gph.push({...t.g,p:t.add.join(" ")}); else t.g.p=[...phIds(t.g.p),...t.add].join(" "); }); }
   let changed=0; P.conf.forEach(c=>{ const o=c.opts[c.pick]; if(o.src>=0){ mgSet(c.d,c.r,c.it.id,o.v); changed++; } else if(!hasVal(c.tv)) mgSet(c.d,c.r,c.it.id,o.v); });
   /* 経時調査にした・新しい調査日ができたとき：今の調査日はそのまま */
   normS(); undoSnap=null; sel=null;
-  const msg=`${mgSrc.map(s=>s.label).join("・")} を統合しました：${P.fill.length}セルを埋め、食い違い${P.conf.length}件のうち${changed}件を取り込む値にしました`+(P.newRows.length?`。${P.newRows.length}個体を足しました`:"")+(P.newItems.length?`。項目「${P.newItems.map(x=>x.name).join("・")}」を足しました`:"");
+  const msg=`${mgSrc.map(s=>s.label).join("・")} を統合しました：${P.fill.length}セルを埋め、食い違い${P.conf.length}件のうち${changed}件を取り込む値にしました`+(P.newRows.length?`。${P.newRows.length}個体を足しました`:"")+(P.newItems.length?`。項目「${P.newItems.map(x=>x.name).join("・")}」を足しました`:"")+(P.gph.length?`。グループ写真 ${P.gphN}枚を取り込みました`:"");
   addLog(`データ統合 ${P.fill.length+changed}セル`);
+  PHF=null;
+  /* この端末の別の調査から統合したとき：使っている写真の画像を、今の調査へ写す */
+  const cp=mgSrc.filter(x=>x.sv).map(x=>x.sv);
+  if(cp.length&&phCan()){ const to=svId, need=[...phRefs(S,D)]; (async()=>{ for(const from of cp){ try{ await phCopy(from,to,need); }catch(e){} } if(svId===to){ PHF=null; render(); } })(); }
   save(); render(); $("#mgDlg").close();
   note(msg+"。間違えた場合は「元に戻す」を押してください。",true);
   $("#note").insertAdjacentHTML("beforeend",' <button type="button" class="ghost" id="mgUndoBtn" style="padding:4px 10px">元に戻す</button>');
@@ -6444,13 +6501,15 @@ const HELP=[
 {g:"save",id:"summary",t:"集計とグラフ（平均・n・SD・SE、経時グラフ）",k:"集計 平均 n 標準偏差 SD 標準誤差 SE グラフ 経時グラフ 折れ線 誤差棒 処理区ごと 画像 PNG しゅうけい へいきん ひょうじゅんへんさ ひょうじゅんごさ ぐらふ",b:
 "<p>表の下の「集計・グラフ」を押すと、別の画面で集計します。野帳の表は変わりません。</p><ul><li><b>まとめる列</b>：事前入力の列（処理区・品種など）を選ぶと、その値ごとに平均を出します。何も選ばなければ全体の平均です。2つ以上選ぶと組み合わせごとになります。</li><li><b>出す値</b>：ふだんは平均と n（値の数）。SD（標準偏差、n−1で割る）・SE（標準誤差）は、印を付けたときだけ出します。</li><li>平均は測った桁より1桁多く出します。除外した個体と、空のセルは入れません。文字・選択肢の列は集計しません。</li><li>「表をコピー」でExcelに貼れ、「表をCSVで保存」でファイルにできます。</li></ul><p><b>経時グラフ</b>（経時調査のとき）：項目を1つ選ぶと、まとまりごとの平均の推移を折れ線で描きます。横軸は調査日の間隔どおりです。誤差棒は なし・SE・SD から選べます。点のあたりに触れると、その日の値が出ます。「グラフを画像で保存」で、報告書に貼れる白地の画像（PNG）にします。線は8本まで描きます（それより多いときは、まとめる列を減らしてください）。</p><p>選んだまとめる列や誤差棒は、調査ごとに覚えます。</p>"},
 {g:"save",id:"merge",t:"データを統合する（分担した調査をまとめる）",k:"統合 まとめる 合わせる 分担 ほかの人 複数人 合体 マージ 突き合わせ 食い違い とうごう ぶんたん まとめる",go:"io",b:
-"<p>何人かで分担して調査したデータを、1つの調査にまとめます。</p><ol><li>まとめる前に、「調査一覧」の「共有」で同じひな形を配り、全員が同じ項目・個体リストで調査します（項目が確実に合います）。</li><li>調査が終わったら、各自が「バックアップを保存」（.json）して、まとめる人に送ります。</li><li>まとめる人は、まとめ先の調査を開き、「調査一覧」か設定の「データの保存・読み込み・全消去」にある「データを統合する」を押します。</li><li>受け取ったファイルを選びます（複数をまとめて選べます。この端末の別の調査からも選べます）。</li><li>突き合わせの結果（埋めるセル・同じ値・食い違い）を確かめ、食い違うセルはどれを使うか選んで「統合する」を押します。</li></ol><ul><li>個体は、事前入力の列（樹番号・処理区・果実番号など）の値で突き合わせます。行の順番が違っていても大丈夫です。事前入力の列がないときは、行の番号で合わせます。</li><li>項目は、ひな形で配った調査なら確実に合い、そうでなくても同じ名前の項目に合わせます。ない項目・個体リストにない個体は、足すかどうか選べます。</li><li>調査日もそのまま合わせます。1回の調査に、調査日が2つ以上あるデータを入れると経時調査になります。</li><li>直後なら「元に戻す」で統合の前に戻せます。取り込み元のファイルや調査は変わりません。</li></ul>"},
+"<p>何人かで分担して調査したデータを、1つの調査にまとめます。</p><ol><li>まとめる前に、「調査一覧」の「共有」で同じひな形を配り、全員が同じ項目・個体リストで調査します（項目が確実に合います）。</li><li>調査が終わったら、各自が「バックアップを保存」（.json）して、まとめる人に送ります。</li><li>まとめる人は、まとめ先の調査を開き、「調査一覧」か設定の「データの保存・読み込み・全消去」にある「データを統合する」を押します。</li><li>受け取ったファイルを選びます（複数をまとめて選べます。この端末の別の調査からも選べます）。</li><li>突き合わせの結果（埋めるセル・同じ値・食い違い）を確かめ、食い違うセルはどれを使うか選んで「統合する」を押します。</li></ol><ul><li>個体は、事前入力の列（樹番号・処理区・果実番号など）の値で突き合わせます。行の順番が違っていても大丈夫です。事前入力の列がないときは、行の番号で合わせます。</li><li>項目は、ひな形で配った調査なら確実に合い、そうでなくても同じ名前の項目に合わせます。ない項目・個体リストにない個体は、足すかどうか選べます。</li><li>調査日もそのまま合わせます。1回の調査に、調査日が2つ以上あるデータを入れると経時調査になります。</li><li>直後なら「元に戻す」で統合の前に戻せます。取り込み元のファイルや調査は変わりません。</li></ul><p><b>写真</b>：写真の列は食い違いにせず、両方の写真を残します。グループ写真も、同じ調査日・同じ名前のグループにまとめて取り込みます。写真つきの .zip・軽いバックアップを選ぶと、その中の画像も一緒に入ります（この端末の別の調査から統合したときは、画像を今の調査へ写します）。</p>"},
 {g:"save",id:"end",t:"今日の調査を終える（確認とバックアップ）",k:"今日の調査を終える 終わる 終了 空欄 入れ忘れ 確認 完了 次回 続ける バックアップ きょうのちょうさをおえる おわる しゅうりょう くうらん いれわすれ かんりょう じかい",b:
 "<p>その日の調査が終わったら、表の下の「今日の調査を終える」を押します。</p><ol><li><b>今日のまとめ</b>：入力した値の数、空欄の数、外れ値の候補の数が出ます。空欄・候補を押すと、そのセルへ移って直せます（除外した個体は数えません）。</li><li><b>次回の扱い</b>：「次回も続ける」か「この調査は完了」を選びます。完了にすると、調査一覧で「完了」の印が付いて下に移ります。データは消えず、予定のお知らせだけが止まります。完了の調査を開くと「完了の印を外す」が出ます。</li><li><b>バックアップ</b>：「保存して終える」を押すと、バックアップ（.json）を作り、読み直して中身（値の数・個体の数・調査日の数）が合うことを確かめてから保存します。自動保存のフォルダーを選んでいるPCではそのフォルダーへ書き込み、書き込んだファイルを読み直して確かめます。「Excelでも保存する」に印を付けると、表もExcelで保存します。</li></ol><p>Android・iPhoneでは「共有で送る」で、Googleドライブ・メールなどへ直接送れます。ブラウザのダウンロードでは、端末に保存されたかどうかまではアプリから確かめられません（確かめられるのは、作ったファイルの中身が正しいところまでです）。</p>"},
 {g:"save",id:"autosave",t:"最終バックアップの表示・警告と、PCの自動保存",k:"自動保存 最終バックアップ 警告 フォルダー 同期 Googleドライブ OneDrive クラウド 共有 消える 備え じどうほぞん さいしゅう けいこく ふぉるだー どうき くらうど きょうゆう",go:"io",b:
 "<p>画面の下の帯に、今の調査の最後のバックアップの日時を出します。その後に変更があると「その後に変更あり」と出し、決めた日数（標準3日）より前のバックアップしかないときは帯の色を変えます。日数は設定の「データの保存・読み込み・全消去」で変えられます（1日・3日・7日・警告しない）。調査一覧にも、調査ごとのバックアップの日時が出ます。</p><p>数えるのはバックアップ（.json）だけです（「今日の調査を終える」、画面の下の「今すぐ保存」、設定の「バックアップを保存」、調査一覧の「保存」、自動保存）。Excel・CSVは数えません。</p><p><b>自動保存（PCの Chrome・Edge）</b>：設定の「データの保存・読み込み・全消去」で「フォルダーを選ぶ」と、入力が止まって1分たったとき（入力が続くときも5分ごと）と、画面を閉じる・切り替えるときに、そのフォルダーへバックアップを書き込みます。ファイルは調査ごと・日ごとに1つ（同じ日は上書き）で、書き込んだ後に読み直して確かめます。Googleドライブ・OneDrive などの同期フォルダーを選べば、そのままクラウドにも入ります（アプリから外へ送ることはしません）。</p><ul><li>ブラウザを開き直すと、書き込みの許可を取り直すことがあります。そのときは画面の下の「自動保存を再開」を押して許可します。</li><li>Android・iPhone のブラウザは、フォルダーへの自動保存に対応していません。「今日の調査を終える」か設定の「バックアップを共有で送る」で、Googleドライブなどへ送ってください。</li></ul>"},
 {g:"save",id:"backup",t:"バックアップと読み込み（機種変更）",k:"バックアップ json 読み込み 復元 機種変更 別の端末 移行 引き継ぎ ばっくあっぷ よみこみ きしゅへんこう いこう",go:"io",b:
 "<p>「バックアップを保存」は、設定・個体リスト・全調査日・除外の記録をまるごと1つのファイル（.json）に保存します。保存する前に、作ったファイルを読み直して中身が合うことを確かめます。別の端末で「ファイルを読み込む」と、そのまま続きから使えます。このアプリで保存したExcel（縦持ちシート）やCSVも読み込めます。</p><p>設定からの読み込みは、今開いている調査を置き換えます。今の調査を残したいときは、「調査一覧」の「ファイルから作る」を使います。</p><p>最後にバックアップした日時は画面の下に出ます。PCでは、決めたフォルダーへの自動保存もできます（「最終バックアップの表示・警告と、PCの自動保存」）。</p><p>写真のある調査は、写真つきの .zip で保存します（読み込みも .zip のまま）。くわしくは「写真の保存・バックアップ・書き出し」。</p>"},
+{g:"save",id:"photopass",t:"写真を渡す・書き出す（ほかの端末へ）",k:"写真 渡す 移す 移行 端末 送る メール Gmail 大きい 重い 軽いバックアップ 小さい画像 サムネイル 原寸 書き出し USB メモリ フォルダー 分ける 上限 渡し済み 戻す しゃしん わたす うつす おくる かるい げんすん かきだし",go:"io",b:
+"<p>写真つきのバックアップ（.zip）は大きくなり、メールでは送れないことがあります（途中で切れたファイルは「ZIP として読めませんでした」と出ます）。設定の「データの保存・読み込み」か写真一覧の「写真を渡す・書き出す」で、データと写真を分けて渡せます。</p><ol><li><b>軽いバックアップ（渡す用）</b>：データと小さい画像だけの .zip です（長辺 240px なら 100枚で約 2 MB。様子を見て確かめたいときは 800px の「見る用」）。受け取った端末で「ファイルを読み込む」「ファイルから作る」「データを統合する」に入れると、値と小さい画像が出ます。<b>原寸は入らないので、保管用にはなりません。</b></li><li><b>原寸の写真を書き出す</b>：写真の番号の名前（ph_….jpg）のまま、調査日ごとに書き出します。調査日ごとに枚数・大きさ・渡し済みかどうかが出ます。「まだ渡していない写真だけ」で、新しく撮った分だけを書き出せます。1つのファイルの大きさの上限を決めると、小さい日はまとめ、1日分で上限を超える日だけ「1of2」「2of2」と分けます（「メール向け 約 17 MB」は、このツールの目安です）。PC などでは「フォルダーへ書き出す」で、USB メモリなどのフォルダーの「調査名_写真」に、まだ無い写真だけを書き足せます。</li><li><b>受け取った端末で原寸を付ける</b>：写真一覧の「写真を戻す」で、書き出した .zip か、フォルダー・USB メモリの .jpg をまとめて選びます。番号の合う写真に原寸が付きます。どの順で戻しても同じです。原寸がまだない写真の枚数は、写真一覧の上に出ます。</li></ol><p>2台の両方で撮っても、写真の番号は重なりません。データと小さい画像は互いに送り合い、原寸はそれぞれの端末からまとめ先（PC や USB メモリ）へ集める、という流れで使えます。「渡し済み」の印はこの端末の控えで、バックアップには入りません。</p>"},
 {g:"save",id:"photosave",t:"写真の保存・バックアップ・書き出し",k:"写真 画像 zip バックアップ 書き出し まとめて保存 ファイル名 容量 戻す しゃしん がぞう かきだし ようりょう",go:"io",b:
 "<p>写真は、縮めて（初めは長辺 1600px、1枚およそ 0.3〜0.5 MB）この端末のブラウザの中に保存します。端末の外へは送りません。撮影場所などの付加情報は残りません。大きさは設定の「読み上げ・音・その他」の「写真の大きさ」で変えられます。</p><p><b>まとめて保存</b>：「写真一覧」の「写真をまとめて保存（.zip）」で、分かりやすい名前（調査日_No_識別_項目_枚目.jpg、グループは 調査日_グループ_名前_枚目.jpg）の写真と、対応の表「写真一覧.csv」を1つの .zip に保存します。CSV・Excel の写真の列には、同じファイル名が入ります。</p><p><b>バックアップ</b>：写真のある調査の「バックアップを保存」は、写真つきの .zip になります（作ったファイルを読み直して、写真の数まで確かめます）。別の端末では「ファイルから作る」「ファイルを読み込む」で .zip をそのまま読み込めます。PCの自動保存のフォルダーでは、バックアップ（.json）のとなりに「調査名_写真」のフォルダーを作り、新しい写真だけを書き足します。写真が多くてバックアップが重いときは、「バックアップに写真を入れる」をオフにすると軽い .json になります（写真は「まとめて保存」で別に保存）。</p><p><b>写真を戻す</b>：写真の入っていないバックアップ（.json）を読み込んだときなど、この端末に画像のない写真があると、写真一覧に「写真を戻す」が出ます。写真つきの .zip か、写真のフォルダーの .jpg を選ぶと、番号の合う写真だけを戻します。</p><p>写真を消す・行や調査日を消すと、その写真はどこからも使われなくなります。画像は「元に戻す」に備えて1日ほど残し、その後に片付けます。使っている量は「環境診断」に出ます。写真は容量が大きいので、調査日ごとにバックアップを取ると安心です。</p>"},
 {g:"start",id:"breed",t:"育種調査（個票と全体の表・年ごとの値）",k:"育種 選抜 個票 全体票 個体 系統 親 交配 実生 年次 複数年 いくしゅ せんばつ こひょう けいとう こうはい",go:"breed",b:
@@ -6531,6 +6590,7 @@ $("#helpQ").addEventListener("keydown",e=>{ if(e.key==="Escape"&&$("#helpQ").val
    v：版、d：日付（分かっているものだけ）、a：[説明、関係する説明書の id]
    載せるのは機能だけ（著作権・利用条件・利用コード・アイコンは載せない）。不具合の直しは「その他の不具合の修正」とだけ書く */
 const CHANGES=[
+{v:"Pro 5.1.1",d:"2026-12-07",a:[["軽いバックアップ（データと小さい画像だけの .zip。メールでも送れる大きさ）で、写真つきの調査をほかの端末へ渡せるように（「写真を渡す・書き出す」）","photopass"],["原寸の写真を、番号のまま調査日ごとに書き出せるように（1つのファイルの大きさの上限で分ける・まだ渡していない写真だけ・USB メモリなどのフォルダーへ直接書き出す）。受け取った端末では「写真を戻す」で原寸が付く","photopass"],["データの統合で、写真の列は両方の写真を残し、グループ写真も取り込むように","merge"]]},
 {v:"Pro 5.1",d:"2026-12-04",a:[["育種調査に対応（ガイドの初めに「育種調査」。作物ごとに、育種で調べる項目・親や系統の列を選んで調査を作れる）","breed"],["個票：1つの個体の画面で、今の調査日の入力と、年ごと・調査日ごとのこれまでの値・写真を見られるように（収穫日の違う個体は、個票を呼んでその個体だけ入力。全体をまとめて調べるときは今までの表）","breed","breed#sBrOn"],["QR コードで個体・まとまり（トレーなど）を呼べるように（入力画面の「QRで呼ぶ」。すでに貼ってある、番号の文字だけのコードも読める）","breedqr"],["QR コードのラベルを出せるように（A4 に並べて印刷、ラベルプリンター用の画像と一覧。追加分だけ出す・番号を機械的にふる・系統や親を一緒に表示）","breedqr"],["声で野帳を使う前のデータ（系統・番号ごとにまとめた Excel・CSV）を、年ごとに取り込めるように","breedxi","io#ioXi"]]},
 {v:"Pro 5.0",d:"2026-12-04",a:[["写真を撮って、調査の記録に付けられるように（項目の種類「写真」。入力の順番の中で撮る列と、撮りたいときだけ付ける列。入力画面の「📷 写真」、声は「写真」）","photo","items#sItems"],["トレーごと・処理区ごと・調査全体など、まとまりで撮った写真を記録できるように（「グループ写真」。まとまりはその場で決められる）","photo"],["アプリ内カメラで、「撮影」の声でシャッターを切れるように（設定の「写真の撮り方」。iPhone・iPad は端末のカメラが初めの設定）","photo","other#sCam"],["写真の一覧と、まとめて保存（分かりやすい名前の写真と対応の表を .zip に）。CSV・Excel には写真のファイル名が入る","photosave"],["写真つきのバックアップ（.zip。自動保存のフォルダーでは、となりの写真のフォルダーに新しい写真だけを書き足す）","photosave","io#sBkPh"],["「ここまで」で、同じまとまりの残りの行を除外（なし）にして、次のまとまりへ進めるように（花ごとに雌しべの本数が違う調査などに）","exclude"],["個体リストの欄に、事前入力の列の候補・入力できる値が初めから入るように","list","list#sGen"]]},
 {v:"Pro 4.9.18",d:"2026-11-27",a:[["表で範囲を選ぶと、その範囲にまとめて値を入れられるように（候補のボタンか値を書いて「範囲に入れる」。初めは空いているセルだけ。0 の多い発病度の調査などに）","bulk"],["短い数字が入りやすいように（カタカナの数字・のばす音・「2です」「2点」を読む。入力できる値が決まった整数の項目では、よくある聞き違い（後→5、似→2 など）も読む）","numbers","items#sItems"],["PC・Androidで、読み上げ中に言って使わなかった声を画面に出すように","numbers","other#sRead"],["更新の記録から、その設定の場所を開けるように","history"],["その他の不具合の修正",""]]},
@@ -6724,7 +6784,7 @@ async function bkRun(id,how){
 }
 function bkDoneText(r){
   const c=r.chk, w=r.where==="folder"?`フォルダー「${AS.name}」に保存し、読み直して確かめました`:r.where==="share"?"共有で送りました":"ダウンロードしました（端末の「ダウンロード」などに入ります）";
-  return `バックアップ「${r.name}」を${w}。中身：値 ${c.v.toLocaleString()}個・${c.rows}行・調査日 ${c.dates}回`+(c.ph!==undefined?`・写真 ${c.ph}枚${c.phDir?`（フォルダー「${c.phDir}」）`:""}${c.phMiss?`（この端末に画像のない ${c.phMiss}枚は入っていません）`:""}`:"")+`（${r.at}）`+(c.phSkip?`。写真 ${c.phSkip}枚は入れていません（設定の「バックアップに写真を入れる」がオフ、または写真を保存できない端末）`:"")+(c.warn?`。フォルダーには書き込めなかったため、ダウンロードにしました（${c.warn}）`:"");
+  return `バックアップ「${r.name}」を${w}。中身：値 ${c.v.toLocaleString()}個・${c.rows}行・調査日 ${c.dates}回`+(c.ph!==undefined?`・写真 ${c.ph}枚${c.phDir?`（フォルダー「${c.phDir}」）`:""}${c.phMiss?`（この端末に原寸のない ${c.phMiss}枚は、原寸が入っていません）`:""}`:"")+`（${r.at}）`+(c.phSkip?`。写真 ${c.phSkip}枚は入れていません（設定の「バックアップに写真を入れる」がオフ、または写真を保存できない端末）`:"")+(c.warn?`。フォルダーには書き込めなかったため、ダウンロードにしました（${c.warn}）`:"");
 }
 /* 今の調査の照合値（h）・測定値の数（nm）・完了の印（done）・値のある最初の調査日（d0）を一覧に写す。
    大きな調査で入力のたびに計算しないよう、保存のあと少し待ってから行う（調査を開いた・切り替えたときはすぐに） */
@@ -7364,7 +7424,7 @@ setInterval(()=>{ if($("#gate").hidden) licCheck(); },10*60*1000);
    - セルの値は写真の番号（ph_ と英数字10字）を空白でつないだ文字。行の削除・並べ替え・調査日の切り替え・統合は、ほかの値と同じに働く
    - 画像そのものは、調査とは別の保管庫（IndexedDB「…-photos」）。調査の保管庫（IDB_VER=1）には触れない
    - 画像は縮めて保存（長辺 S.photoMax、初めは 1600px）。位置情報などの付加情報は残らない。端末の外へは送らない */
-const PH_DBNAME=NS("koe-yacho-pro-photos"), PH_THUMB=240, PH_KEEP_MS=24*3600*1000, PH_SIZES=[1024,1600,2400,3200];
+const PH_DBNAME=NS("koe-yacho-pro-photos"), PH_THUMB=240, PH_VIEW=800, PH_KEEP_MS=24*3600*1000, PH_SIZES=[1024,1600,2400,3200];
 const CAM_KEY=NS("koe-yacho-v2-cam"), BKPH_KEY=NS("koe-yacho-v2-bkph");
 const phMax=()=>PH_SIZES.includes(+S.photoMax)?+S.photoMax:1600;
 const phNewId=()=>{ const a=new Uint8Array(10); crypto.getRandomValues(a); return "ph_"+Array.from(a,b=>"abcdefghijklmnopqrstuvwxyz0123456789"[b%36]).join(""); };
@@ -7391,8 +7451,10 @@ function phTx(mode,fn){
 const phKey=(sv,pid)=>sv+"|"+pid, phMetaKey=sv=>sv+"|!meta", phRange=sv=>IDBKeyRange.bound(sv+"|",sv+"|￿");
 function phPut(sv,pid,rec){
   return phTx("readwrite",s=>{
-    s.put({b:rec.b,w:rec.w,h:rec.h,n:rec.n,at:rec.at},phKey(sv,pid)); if(rec.t) s.put(rec.t,phKey(sv,pid)+"|t");
-    const g=s.get(phMetaKey(sv)); g.onsuccess=()=>{ const m=g.result||{}; m[pid]={n:rec.n,at:rec.at,w:rec.w,h:rec.h}; s.put(m,phMetaKey(sv)); };
+    /* 5.1.1：lite＝原寸がこの端末になく、小さい画像（その長辺 px）だけを持つ写真。x＝原寸を書き出した日（この端末の控え） */
+    const o={b:rec.b,w:rec.w,h:rec.h,n:rec.n,at:rec.at}; if(rec.lite) o.lite=rec.lite;
+    s.put(o,phKey(sv,pid)); if(rec.t) s.put(rec.t,phKey(sv,pid)+"|t");
+    const g=s.get(phMetaKey(sv)); g.onsuccess=()=>{ const m=g.result||{}, old=m[pid]; m[pid]={n:rec.n,at:rec.at,w:rec.w,h:rec.h}; if(rec.lite) m[pid].lite=rec.lite; else if(old&&old.x) m[pid].x=old.x; s.put(m,phMetaKey(sv)); };
   });
 }
 const phGet=(sv,pid)=>phTx("readonly",s=>s.get(phKey(sv,pid)));
@@ -7652,7 +7714,7 @@ async function phBig(pid,i,n){
     if(!rec||!rec.b){ $("#phInfo").textContent=`${i+1} / ${n}　この写真の画像が、この端末に見つかりません（写真一覧の「写真を戻す」で、バックアップの写真から戻せます）`; return; }
     PHV.url=URL.createObjectURL(new Blob([rec.b],{type:"image/jpeg"})); im.src=PHV.url;
     const at=rec.at?new Date(rec.at):null, f=phFileMap().get(pid);
-    $("#phInfo").textContent=`${i+1} / ${n}　${rec.w}×${rec.h}・${(rec.n/1024).toFixed(0)} KB`+(at&&!isNaN(at)?`・${at.getFullYear()}-${String(at.getMonth()+1).padStart(2,"0")}-${String(at.getDate()).padStart(2,"0")} ${String(at.getHours()).padStart(2,"0")}:${String(at.getMinutes()).padStart(2,"0")}`:"")+(f?`　${f.name}`:"");
+    $("#phInfo").textContent=`${i+1} / ${n}　`+(rec.lite?`小さい画像（原寸はこの端末にありません。写真一覧の「写真を戻す」で付けられます）`:`${rec.w}×${rec.h}・${(rec.n/1024).toFixed(0)} KB`)+(at&&!isNaN(at)?`・${at.getFullYear()}-${String(at.getMonth()+1).padStart(2,"0")}-${String(at.getDate()).padStart(2,"0")} ${String(at.getHours()).padStart(2,"0")}:${String(at.getMinutes()).padStart(2,"0")}`:"")+(f?`　${f.name}`:"");
   }catch(e){ $("#phInfo").textContent="写真を読み込めませんでした："+(e&&e.message||e); }
 }
 $("#phGrid").addEventListener("click",e=>{ const b=e.target.closest(".phcell"); if(!b) return; PHV.i=+b.dataset.i; phDraw(); });
@@ -7783,7 +7845,7 @@ async function bkZip(sv,text,pids){
   const meta=await phMetaGet(sv), pm={}; let n=0, miss=0;
   const ent=[{name:"backup.json",get:async()=>new TextEncoder().encode(text)}];
   pids.forEach(p=>{
-    ent.push({name:`photos/${p}.jpg`,get:async()=>{ const r=await phGet(sv,p); if(!r||!r.b){ miss++; return null; } n++; pm[p]={w:r.w,h:r.h,at:r.at}; return new Uint8Array(r.b); }});
+    ent.push({name:`photos/${p}.jpg`,get:async()=>{ const r=await phGet(sv,p); if(r&&r.lite) pm[p]={w:r.w,h:r.h,at:r.at}; if(!r||!r.b||r.lite){ miss++; return null; } n++; pm[p]={w:r.w,h:r.h,at:r.at}; return new Uint8Array(r.b); }});
     ent.push({name:`thumbs/${p}.jpg`,get:async()=>{ const t=await phTx("readonly",s=>s.get(phKey(sv,p)+"|t")); return t?new Uint8Array(t):null; }});
   });
   ent.push({name:"photos.json",get:async()=>new TextEncoder().encode(JSON.stringify({app:"koe-yacho-photos",v:1,photos:pm}))});
@@ -7802,7 +7864,7 @@ async function asWritePhotos(sv,base,pids){
     for await(const nm of dir.keys()) have.add(nm);
     for(const p of pids){
       const fn=p+".jpg"; if(have.has(fn)){ n++; continue; }
-      const r=await phGet(sv,p); if(!r||!r.b){ miss++; continue; }
+      const r=await phGet(sv,p); if(!r||!r.b||r.lite){ miss++; continue; }
       const fh=await dir.getFileHandle(fn,{create:true}), w=await fh.createWritable(); await w.write(r.b); await w.close(); n++; added++;
     }
     return {ok:true,n,added,miss,dir:base};
@@ -7810,20 +7872,38 @@ async function asWritePhotos(sv,base,pids){
 }
 /* 写真つきバックアップ（.zip）の写真を、調査 sv の写真として取り込む */
 async function phImportZip(z,sv){
-  let ok=0, ng=0, meta={};
+  let ok=0, ng=0, lite=0, meta={}, have={};
   try{ const pj=z.find(x=>/(^|\/)photos\.json$/.test(x.name)); if(pj){ const o=JSON.parse(new TextDecoder().decode(await pj.bytes())); if(o&&o.photos&&typeof o.photos==="object") meta=o.photos; } }catch(e){}
-  const th=new Map(); z.forEach(x=>{ const m=x.name.match(/(?:^|\/)thumbs\/(ph_[a-z0-9]{10})\.jpg$/); if(m) th.set(m[1],x); });
+  const th=new Map(), vw=new Map(), full=new Set();
+  z.forEach(x=>{ let m=x.name.match(/(?:^|\/)thumbs\/(ph_[a-z0-9]{10})\.jpg$/); if(m) th.set(m[1],x); m=x.name.match(/(?:^|\/)view\/(ph_[a-z0-9]{10})\.jpg$/); if(m) vw.set(m[1],x); });
   for(const x of z){
-    const m=x.name.match(/(?:^|\/)photos\/(ph_[a-z0-9]{10})\.jpg$/); if(!m) continue;
+    const m=x.name.match(/(?:^|\/)photos\/(ph_[a-z0-9]{10})\.jpg$/); if(!m) continue; full.add(m[1]);
     try{ await phStoreBytes(sv,m[1],await x.bytes(),th.get(m[1])?await th.get(m[1]).bytes():null,meta[m[1]]); ok++; }catch(e){ ng++; }
   }
-  return {ok,ng};
+  /* 5.1.1：原寸の入っていない写真（軽いバックアップなど）は、小さい画像（view/ があればそれ、なければ thumbs/）だけを入れる。
+     この端末に原寸がある写真は変えない。小さい画像どうしなら、大きいほうを残す */
+  const small=[...new Set([...th.keys(),...vw.keys()])].filter(p=>!full.has(p));
+  if(small.length){ try{ have=await phMetaGet(sv); }catch(e){} }
+  for(const pid of small){
+    const h=have[pid]; if(h&&!h.lite) continue;
+    try{ const u8=await (vw.get(pid)||th.get(pid)).bytes(); if(h&&h.lite&&(h.n||0)>=u8.byteLength) continue;
+      await phStoreLite(sv,pid,u8,th.get(pid)?await th.get(pid).bytes():null,meta[pid],vw.has(pid)?PH_VIEW:PH_THUMB); lite++; }catch(e){ ng++; }
+  }
+  return {ok,ng,lite};
 }
+async function phStoreLite(sv,pid,u8,thumb,mt,px){
+  const ab=x=>x.buffer.slice(x.byteOffset,x.byteOffset+x.byteLength);
+  PHU.delete(phKey(sv,pid));
+  await phPut(sv,pid,{b:ab(u8),t:ab(thumb||u8),w:mt&&+mt.w||0,h:mt&&+mt.h||0,n:u8.byteLength,at:(mt&&typeof mt.at==="string"&&mt.at)||"",lite:px});
+}
+const phLiteText=r=>r.lite?`（うち ${r.lite}枚は小さい画像だけです。原寸は、写真一覧の「写真を戻す」で付けられます）`:"";
 async function phStoreBytes(sv,pid,u8,thumb,mt){
   let w=mt&&+mt.w||0, h=mt&&+mt.h||0, t=thumb?thumb.buffer.slice(thumb.byteOffset,thumb.byteOffset+thumb.byteLength):null;
   if(!t||!w||!h){ const d=await phDecode(new Blob([u8],{type:"image/jpeg"})); try{ w=d.w; h=d.h; if(!t){ const x=await phCanvasBlob(d.el,d.w,d.h,PH_THUMB,0.7); t=await x.b.arrayBuffer(); } } finally{ d.close(); } }
   PHU.delete(phKey(sv,pid));
-  await phPut(sv,pid,{b:u8.buffer.slice(u8.byteOffset,u8.byteOffset+u8.byteLength),t,w,h,n:u8.byteLength,at:(mt&&typeof mt.at==="string"&&mt.at)||new Date().toISOString()});
+  /* 撮った時刻：渡された控え → この端末の控え（小さい画像だけだった写真に原寸を戻すとき）→ 今 */
+  let at=(mt&&typeof mt.at==="string"&&mt.at)||""; if(!at){ try{ const m0=await phMetaGet(sv); at=(m0[pid]&&m0[pid].at)||""; }catch(e){} }
+  await phPut(sv,pid,{b:u8.buffer.slice(u8.byteOffset,u8.byteOffset+u8.byteLength),t,w,h,n:u8.byteLength,at:at||new Date().toISOString()});
 }
 /* ---- 写真一覧（調査の全部の写真。まとめて保存・見つからない写真を戻す） ---- */
 let phAllScope="day";
@@ -7835,14 +7915,14 @@ async function phAllOpen(){
 async function phAllDraw(){
   const scope=S.ts?$("#phAllScope").value:"all"; phAllScope=scope;
   const fm=phFileMap(), rows=new Map(); let meta={}; try{ meta=await phMetaGet(svId); }catch(e){}
-  let total=0, bytes=0, miss=0;
-  fm.forEach((f,p)=>{ total++; if(meta[p]) bytes+=meta[p].n||0; else miss++;
+  let total=0, bytes=0, miss=0, lite=0;
+  fm.forEach((f,p)=>{ total++; if(meta[p]){ bytes+=meta[p].n||0; if(meta[p].lite) lite++; } else miss++;
     if(scope==="day"&&f.d!==S.curDate) return;
     const key=f.g?"g|"+f.g.id:`c|${f.d}|${f.r}|${f.it.id}`;
     if(!rows.has(key)) rows.set(key,{f,ids:[]}); rows.get(key).ids.push(p); });
   const list=[...rows.values()].sort((a,b)=>a.f.d<b.f.d?1:a.f.d>b.f.d?-1:(a.f.g?-1:0)-(b.f.g?-1:0)||((a.f.r||0)-(b.f.r||0)));
-  $("#phAllSub").textContent=`この調査の写真：${total}枚・${bytes>=1e6?(bytes/1e6).toFixed(1)+" MB":(bytes/1e3).toFixed(0)+" KB"}`+(miss?`（うち ${miss}枚は、この端末に画像がありません）`:"");
-  $("#phAllMissBox").hidden=!miss;
+  $("#phAllSub").textContent=`この調査の写真：${total}枚・${bytes>=1e6?(bytes/1e6).toFixed(1)+" MB":(bytes/1e3).toFixed(0)+" KB"}`+(miss?`（うち ${miss}枚は、この端末に画像がありません）`:"")+(lite?`（うち ${lite}枚は小さい画像だけで、原寸はこの端末にありません）`:"");
+  $("#phAllMissBox").hidden=!(miss||lite);
   let h="", lastD="";
   list.forEach((e,i)=>{ const f=e.f; if(f.d!==lastD){ h+=`<h3 class="phday">${esc(f.d)}</h3>`; lastD=f.d; }
     const cap=f.g?`グループ「${esc(f.g.name||"全体")}」${f.g.memo?"　"+esc(f.g.memo):""}`:`${esc(rowLabel(f.r))}　${esc(f.it.name)}`;
@@ -7867,12 +7947,12 @@ async function phExportZip(){
     fm.forEach((f,p)=>{
       const m=meta[p]||{};
       csv.push([f.name,f.g?"グループ":"個体",f.d].concat(S.serial?[f.g?"":f.r+1]:[],ids.map(it=>f.g?"":fmt(D[f.r]?.[it.id],it)),[f.g?(f.g.name||"全体"):f.it.name,f.g?(f.g.memo||""):"",m.at||"",m.w||"",m.h||""]));
-      ent.push({name:f.name,get:async()=>{ const r=await phGet(sv,p); if(!r||!r.b){ miss++; return null; } done++; if(done%10===0) out.textContent=`写真をまとめています…（${done} / ${fm.size}枚）`; return new Uint8Array(r.b); }});
+      ent.push({name:f.name,get:async()=>{ const r=await phGet(sv,p); if(!r||!r.b||r.lite){ miss++; return null; } done++; if(done%10===0) out.textContent=`写真をまとめています…（${done} / ${fm.size}枚）`; return new Uint8Array(r.b); }});
     });
     ent.unshift({name:"写真一覧.csv",get:async()=>new TextEncoder().encode(toCsv(csv))});
     const blob=await zipMake(ent), name=`${outName()}_写真_${today()}.zip`;
     download(blob,name);
-    out.textContent=`「${name}」を保存しました（写真 ${done}枚・${(blob.size/1e6).toFixed(1)} MB。対応の表「写真一覧.csv」入り）`+(miss?`。この端末に画像のない ${miss}枚は入っていません`:"");
+    out.textContent=`「${name}」を保存しました（写真 ${done}枚・${(blob.size/1e6).toFixed(1)} MB。対応の表「写真一覧.csv」入り）`+(miss?`。この端末に原寸のない ${miss}枚は入っていません`:"");
   }catch(e){ out.textContent="保存できませんでした："+(e&&e.message||e); }
   finally{ $("#phAllZip").disabled=false; }
 }
@@ -7880,18 +7960,178 @@ $("#phAllZip").onclick=()=>phExportZip();
 /* 見つからない写真を戻す：バックアップの写真（番号.jpg）を選ぶと、番号の合う写真だけを戻す */
 $("#phAllRestore").addEventListener("change",async e=>{
   const fs=[...e.target.files]; e.target.value=""; if(!fs.length) return;
-  const out=$("#phAllOut"), sv=svId, refs=phRefs(S,D); let ok=0, skip=0, ng=0;
+  const out=$("#phAllOut"), sv=svId, refs=phRefs(S,D); let ok=0, skip=0, ng=0, lt=0;
   out.textContent="写真を戻しています…";
   for(const f of fs){
     try{
-      if(/\.zip$/i.test(f.name)){ const z=await zipRead(f), keep=z.filter(x=>{ const m=x.name.match(/(ph_[a-z0-9]{10})\.jpg$/); return m&&refs.has(m[1]); }); const r=await phImportZip(keep,sv); ok+=r.ok; ng+=r.ng; continue; }
+      if(/\.zip$/i.test(f.name)){ const z=await zipRead(f), keep=z.filter(x=>{ const m=x.name.match(/(ph_[a-z0-9]{10})\.jpg$/); return (m&&refs.has(m[1]))||/(^|\/)photos\.json$/.test(x.name); }); const r=await phImportZip(keep,sv); ok+=r.ok; ng+=r.ng; lt+=r.lite; continue; }
       const m=f.name.match(/ph_[a-z0-9]{10}/); if(!m||!refs.has(m[0])){ skip++; continue; }
       await phStoreBytes(sv,m[0],new Uint8Array(await f.arrayBuffer()),null,null); ok++;
     }catch(err){ ng++; }
   }
   PHF=null; render(); await phAllDraw();
-  out.textContent=`写真 ${ok}枚を戻しました`+(skip?`（この調査で使っていない ${skip}個は入れていません）`:"")+(ng?`（読めなかったもの ${ng}個）`:"");
+  out.textContent=`写真 ${ok}枚を戻しました`+(lt?`（ほかに、小さい画像だけ ${lt}枚）`:"")+(skip?`（この調査で使っていない ${skip}個は入れていません）`:"")+(ng?`（読めなかったもの ${ng}個）`:"");
 });
+/* ========= 5.1.1：写真を渡す・書き出す =========
+   1. 軽いバックアップ：backup.json＋thumbs/番号.jpg（＋view/番号.jpg：長辺 800px）＋photos.json（lite＝入れた画像の長辺）。原寸（photos/）は入れない。
+      保管用ではないので、バックアップの記録（一覧の「バックアップ 日時」）は変えない
+   2. 原寸の書き出し：photos/番号.jpg＋photos.json。調査日ごとにまとめ、上限を超える日だけ分ける。書き出した日を、この端末の写真の控え（meta の x）に残す */
+const PX={files:[],lite:null,cache:null,days:null};
+const pxMB=n=>n>=1e6?(n/1e6).toFixed(1)+" MB":Math.max(1,Math.round(n/1e3))+" KB";
+const pxZipFile=f=>new File([f.blob],f.name,{type:"application/zip"});
+function pxCanShare(){ try{ return !!(navigator.share&&navigator.canShare&&navigator.canShare({files:[new File([new Uint8Array(4)],"a.zip",{type:"application/zip"})]})); }catch(e){ return false; } }
+async function pxOpen(){
+  if(!phCan()){ note("この端末のブラウザでは、写真を保存する場所を使えません"); return; }
+  if(listening||standby) stopRec(); save(); PHF=null;
+  PX.files=[]; PX.lite=null; PX.cache=null; $("#pxOut").textContent=""; $("#pxLiteFile").innerHTML=""; $("#pxFiles").innerHTML="";
+  $("#pxFolder").hidden=!window.showDirectoryPicker; $("#pxCapBox").hidden=$("#pxCap").value!=="mb";
+  await pxDraw(true); if(!$("#pxDlg").open) $("#pxDlg").showModal();
+}
+/* 調査日ごとの原寸の写真（グループ写真も、その調査日に入る） */
+async function pxScan(){
+  const fm=phFileMap(), by=new Map(); let meta={}; try{ meta=await phMetaGet(svId); }catch(e){}
+  let lite=0, miss=0;
+  fm.forEach((f,p)=>{ const m=meta[p]; if(!m){ miss++; return; } if(m.lite){ lite++; return; }
+    if(!by.has(f.d)) by.set(f.d,[]); by.get(f.d).push({p,n:m.n||0,x:m.x||""}); });
+  const days=[...by.keys()].sort().map(d=>{ const ids=by.get(d); return {d,ids,bytes:ids.reduce((a,x)=>a+x.n,0),done:ids.filter(x=>x.x).length}; });
+  return {days,lite,miss,total:fm.size};
+}
+async function pxDraw(reset){
+  const sc=await pxScan(); PX.days=sc.days;
+  const was=new Map([...$("#pxDays").querySelectorAll("input[data-d]")].map(e=>[e.dataset.d,e.checked]));
+  const full=sc.days.reduce((a,x)=>a+x.ids.length,0), bytes=sc.days.reduce((a,x)=>a+x.bytes,0);
+  $("#pxSub").textContent=`この調査の写真：${sc.total}枚（原寸 ${full}枚・${pxMB(bytes)}`+(sc.lite?`、小さい画像だけ ${sc.lite}枚`:"")+(sc.miss?`、画像なし ${sc.miss}枚`:"")+"）";
+  $("#pxDays").innerHTML=sc.days.length?sc.days.map(x=>{ const rest=x.ids.length-x.done, on=reset||!was.has(x.d)?rest>0:was.get(x.d);
+    return `<label class="pxrow"><input type="checkbox" data-d="${esc(x.d)}"${on?" checked":""}><b>${esc(x.d)}</b><small class="ver">${x.ids.length}枚・${pxMB(x.bytes)}・${rest?(x.done?`渡し済み ${x.done}枚／まだ ${rest}枚`:"まだ渡していません"):"渡し済み"}</small></label>`; }).join("")
+    :`<p class="help">この端末に、原寸の写真はまだありません。</p>`;
+  $("#pxLiteGo").disabled=!sc.total; pxSum();
+}
+function pxCap(){ const v=$("#pxCap").value; if(v==="gmail") return 17e6; if(v==="mb"){ const x=parseFloat($("#pxCapMB").value); return x>0?x*1e6:Infinity; } return Infinity; }
+/* 選んだ調査日の写真を、ファイルに分ける。小さい日はまとめ、1日分で上限を超える日だけ分ける */
+function pxPlan(){
+  const only=$("#pxNewOnly").checked, on=new Set([...$("#pxDays").querySelectorAll("input[data-d]:checked")].map(e=>e.dataset.d)), cap=pxCap(), OH=200;
+  const bins=[]; let cur=null; const close=()=>{ if(cur&&cur.ids.length) bins.push(cur); cur=null; };
+  (PX.days||[]).forEach(day=>{
+    if(!on.has(day.d)) return; const ids=day.ids.filter(x=>!only||!x.x); if(!ids.length) return;
+    const sz=ids.reduce((a,x)=>a+x.n+OH,0);
+    if(sz<=cap){ if(cur&&cur.bytes+sz>cap) close(); if(!cur) cur={ids:[],bytes:0,d1:day.d,d2:day.d}; ids.forEach(x=>cur.ids.push(x.p)); cur.bytes+=sz; cur.d2=day.d; return; }
+    close(); const parts=[]; let pt={ids:[],bytes:0};
+    ids.forEach(x=>{ if(pt.ids.length&&pt.bytes+x.n+OH>cap){ parts.push(pt); pt={ids:[],bytes:0}; } pt.ids.push(x.p); pt.bytes+=x.n+OH; });
+    if(pt.ids.length) parts.push(pt);
+    parts.forEach((q,i)=>bins.push({ids:q.ids,bytes:q.bytes,d1:day.d,d2:day.d,part:i+1,of:parts.length}));
+  });
+  close();
+  const base=outName(); bins.forEach(b=>{ b.name=`${base}_${b.d1}${b.d2!==b.d1?"_"+b.d2:""}_写真${b.of>1?`_${b.part}of${b.of}`:""}.zip`; });
+  return bins;
+}
+function pxSum(){
+  const bins=pxPlan(), n=bins.reduce((a,b)=>a+b.ids.length,0), by=bins.reduce((a,b)=>a+b.bytes,0);
+  $("#pxSum").textContent=n?`書き出す写真：${n}枚・約 ${pxMB(by)}・ファイル ${bins.length}個`:"書き出す写真はありません（調査日を選ぶか、「まだ渡していない写真だけ」をオフにすると選べます）";
+  $("#pxMake").disabled=!n; $("#pxFolder").disabled=!n;
+}
+function pxFilesDraw(){
+  const sh=pxCanShare();
+  const row=(f,k)=>`<div class="pxfile"><span><b>${esc(f.name)}</b><small class="ver" style="display:block">${f.ids?f.ids.length+"枚・":""}約 ${pxMB(f.blob?f.blob.size:f.bytes)}${f.saved?"・"+esc(f.saved):""}</small></span><button type="button" class="add" data-px="${k}" data-how="file">保存</button>${sh?`<button type="button" class="add" data-px="${k}" data-how="share">共有で送る</button>`:""}</div>`;
+  $("#pxFiles").innerHTML=PX.files.map((f,i)=>row(f,i)).join("");
+  $("#pxLiteFile").innerHTML=PX.lite?row(PX.lite,"lite"):"";
+}
+/* 原寸の .zip を1つ作る（押したときに作る。全部を一度にメモリへ載せない） */
+async function pxBuild(f,onStep){
+  const sv=svId, pm={}; let n=0, miss=0;
+  const ent=f.ids.map(p=>({name:`photos/${p}.jpg`,get:async()=>{ const r=await phGet(sv,p); if(!r||!r.b||r.lite){ miss++; return null; } n++; pm[p]={w:r.w,h:r.h,at:r.at}; if(onStep) onStep(n); return new Uint8Array(r.b); }}));
+  ent.push({name:"photos.json",get:async()=>new TextEncoder().encode(JSON.stringify({app:"koe-yacho-photos",v:1,photos:pm}))});
+  const blob=await zipMake(ent);
+  const back=await zipRead(blob), n2=back.filter(x=>/^photos\/ph_[a-z0-9]{10}\.jpg$/.test(x.name)).length; if(n2!==n) throw new Error(`作ったファイルの写真の数が合いません（${n}→${n2}）`);
+  return {blob,n,miss};
+}
+async function pxMark(ids,on){
+  const sv=svId, d=today();
+  await phTx("readwrite",s=>{ const g=s.get(phMetaKey(sv)); g.onsuccess=()=>{ const m=g.result||{}; ids.forEach(p=>{ if(!m[p]) return; if(on) m[p].x=d; else delete m[p].x; }); s.put(m,phMetaKey(sv)); }; });
+}
+/* 軽いバックアップを作る */
+async function pxLiteZip(sv,px,onStep){
+  const j=await bkData(sv); if(!j) throw new Error("この調査にはまだデータがありません");
+  const text=JSON.stringify(bkPayload(j)), chk=bkVerify(text,j); if(!chk.ok) throw new Error(chk.msg);
+  const pids=[...phRefs(j.S,j.D)], pm={}; let n=0, miss=0;
+  const ent=[{name:"backup.json",get:async()=>new TextEncoder().encode(text)}];
+  pids.forEach(p=>{
+    ent.push({name:`thumbs/${p}.jpg`,get:async()=>{ const r=await phGet(sv,p), t=await phTx("readonly",s=>s.get(phKey(sv,p)+"|t")); if(r) pm[p]={w:r.w,h:r.h,at:r.at};
+      if(!t){ miss++; return null; } n++; if(onStep) onStep(n,pids.length); return new Uint8Array(t); }});
+    if(px>PH_THUMB) ent.push({name:`view/${p}.jpg`,get:async()=>{ const r=await phGet(sv,p); if(!r||!r.b) return null;
+      if(r.lite) return r.lite>PH_THUMB?new Uint8Array(r.b):null;
+      const d=await phDecode(new Blob([r.b],{type:"image/jpeg"})); try{ const x=await phCanvasBlob(d.el,d.w,d.h,px,0.8); return new Uint8Array(await x.b.arrayBuffer()); } finally{ d.close(); } }});
+  });
+  ent.push({name:"photos.json",get:async()=>new TextEncoder().encode(JSON.stringify({app:"koe-yacho-photos",v:1,lite:px,photos:pm}))});
+  const blob=await zipMake(ent);
+  const back=await zipRead(blob), bj=back.find(x=>x.name==="backup.json"); if(!bj||new TextDecoder().decode(await bj.bytes())!==text) throw new Error("作ったファイルを読み直すと、中身が合いませんでした");
+  return {blob,n,miss,chk,name:bkFileName(sv,j.S).replace(/_バックアップ_(\d{4}-\d{2}-\d{2})\.json$/,"_軽いバックアップ_$1.zip")};
+}
+$("#pxLiteGo").onclick=async()=>{
+  const out=$("#pxOut"), px=+$("#pxLitePx").value||PH_THUMB; $("#pxLiteGo").disabled=true; out.textContent="軽いバックアップを作っています…";
+  try{ const z=await pxLiteZip(svId,px,(n,all)=>{ if(n%20===0) out.textContent=`軽いバックアップを作っています…（${n} / ${all}枚）`; });
+    PX.lite={name:z.name,blob:z.blob,lite:true}; pxFilesDraw();
+    out.textContent=`軽いバックアップ「${z.name}」を作りました（値 ${z.chk.v.toLocaleString()}個・${z.chk.rows}行・調査日 ${z.chk.dates}回・小さい画像 ${z.n}枚・${pxMB(z.blob.size)}）`+(z.miss?`。この端末に画像のない ${z.miss}枚は入っていません`:"")+"。上の「保存」か「共有で送る」で渡せます。原寸の写真は入っていないので、保管には「バックアップを保存」を使うと安心です。";
+  }catch(e){ out.textContent="軽いバックアップを作れませんでした："+(e&&e.message||e); }
+  finally{ $("#pxLiteGo").disabled=false; }
+};
+$("#pxMake").onclick=()=>{ PX.files=pxPlan().map(b=>({name:b.name,ids:b.ids,bytes:b.bytes,saved:""})); PX.cache=null; pxFilesDraw();
+  $("#pxOut").textContent=PX.files.length?`ファイル ${PX.files.length}個に分けました。下の「保存」か「共有で送る」を、1つずつ押すと書き出します。`:""; };
+async function pxFileGo(k,how){
+  const out=$("#pxOut"), f=k==="lite"?PX.lite:PX.files[+k]; if(!f) return;
+  try{
+    if(!f.lite&&!(PX.cache&&PX.cache.f===f)){ out.textContent=`「${f.name}」を作っています…`; PX.cache=null;
+      const z=await pxBuild(f,n=>{ if(n%10===0) out.textContent=`「${f.name}」を作っています…（${n} / ${f.ids.length}枚）`; }); PX.cache={f,blob:z.blob,n:z.n,miss:z.miss}; }
+    const blob=f.lite?f.blob:PX.cache.blob;
+    if(how==="share"){
+      try{ await navigator.share({files:[pxZipFile({name:f.name,blob})],title:f.name}); }
+      catch(e){ if(e&&e.name==="AbortError"){ out.textContent="共有をやめました。"; return; }
+        if(e&&e.name==="NotAllowedError"){ out.textContent=`「${f.name}」の用意ができました。もう一度「共有で送る」を押すと、送る先を選べます。`; return; } throw e; }
+      f.saved="共有で送りました";
+    } else { download(blob,f.name); f.saved="保存しました"; }
+    if(!f.lite){ await pxMark(f.ids,true); const c=PX.cache; out.textContent=`「${f.name}」を${how==="share"?"共有で送りました":"保存しました"}（写真 ${c.n}枚・${pxMB(blob.size)}）`+(c.miss?`。この端末に原寸のない ${c.miss}枚は入っていません`:"")+"。渡し済みの印を付けました。"; await pxDraw(false); }
+    else out.textContent=`「${f.name}」を${how==="share"?"共有で送りました":"保存しました"}（${pxMB(blob.size)}）。原寸の写真は入っていないので、保管には「バックアップを保存」を使うと安心です。`;
+    pxFilesDraw();
+  }catch(e){ out.textContent="書き出せませんでした："+(e&&e.message||e); }
+}
+$("#pxFiles").addEventListener("click",e=>{ const b=e.target.closest("button[data-px]"); if(b) pxFileGo(b.dataset.px,b.dataset.how); });
+$("#pxLiteFile").addEventListener("click",e=>{ const b=e.target.closest("button[data-px]"); if(b) pxFileGo(b.dataset.px,b.dataset.how); });
+/* フォルダー（USB メモリなど）へ直接書き出す：選んだフォルダーの中の「調査名_写真」に、まだ無い写真だけを書き足す */
+async function pxToDir(dir0,ids){
+  const sv=svId, base=outName()+"_写真", dir=await dir0.getDirectoryHandle(base,{create:true}), have=new Set(); let n=0, added=0, miss=0; const done=[];
+  for await(const nm of dir.keys()) have.add(nm);
+  for(const p of ids){
+    const fn=p+".jpg"; if(have.has(fn)){ n++; done.push(p); continue; }
+    const r=await phGet(sv,p); if(!r||!r.b||r.lite){ miss++; continue; }
+    const fh=await dir.getFileHandle(fn,{create:true}), w=await fh.createWritable(); await w.write(r.b); await w.close(); n++; added++; done.push(p);
+  }
+  await pxMark(done,true);
+  return {n,added,miss,dir:base};
+}
+$("#pxFolder").onclick=async()=>{
+  const out=$("#pxOut"), ids=pxPlan().flatMap(b=>b.ids); if(!ids.length) return;
+  let dir; try{ dir=await window.showDirectoryPicker({mode:"readwrite"}); }catch(e){ if(e&&e.name==="AbortError") return; out.textContent="フォルダーを選べませんでした："+(e&&e.message||e); return; }
+  out.textContent="フォルダーへ書き出しています…";
+  try{ const r=await pxToDir(dir,ids); out.textContent=`フォルダー「${dir.name}」の「${r.dir}」に、写真 ${r.n}枚をそろえました（新しく書いたもの ${r.added}枚）`+(r.miss?`。この端末に原寸のない ${r.miss}枚は入っていません`:"")+"。渡し済みの印を付けました。受け取った端末では、写真一覧の「写真を戻す」で、このフォルダーの .jpg を選びます。"; await pxDraw(false); }
+  catch(e){ out.textContent="フォルダーへ書き出せませんでした："+(e&&e.message||e); }
+};
+$("#pxUnmark").onclick=async()=>{
+  const on=new Set([...$("#pxDays").querySelectorAll("input[data-d]:checked")].map(e=>e.dataset.d)), ids=(PX.days||[]).filter(x=>on.has(x.d)).flatMap(x=>x.ids.map(y=>y.p));
+  if(!ids.length){ $("#pxOut").textContent="印を消す調査日を選ぶと、消せます。"; return; }
+  try{ await pxMark(ids,false); $("#pxOut").textContent="選んだ調査日の、渡し済みの印を消しました。"; await pxDraw(false); }catch(e){}
+};
+$("#pxDays").addEventListener("change",pxSum); $("#pxNewOnly").addEventListener("change",pxSum);
+$("#pxCap").addEventListener("change",()=>{ $("#pxCapBox").hidden=$("#pxCap").value!=="mb"; pxSum(); }); $("#pxCapMB").addEventListener("input",pxSum);
+$("#pxClose").onclick=()=>$("#pxDlg").close();
+$("#pxDlg").addEventListener("close",()=>{ PX.files=[]; PX.lite=null; PX.cache=null; if($("#phAllDlg").open) phAllDraw(); });
+$("#phAllPx").onclick=()=>pxOpen(); $("#ioPx").onclick=()=>pxOpen();
+/* この端末の別の調査の写真を、今の調査へ写す（統合で使う）。原寸があれば原寸、なければ小さい画像 */
+async function phCopy(from,to,need){
+  if(from===to) return 0; const mf=await phMetaGet(from), mt=await phMetaGet(to); let n=0;
+  for(const p of need){ const a=mf[p], b=mt[p]; if(!a||(b&&(!b.lite||a.lite))) continue;
+    const r=await phGet(from,p); if(!r||!r.b) continue; const t=await phTx("readonly",s=>s.get(phKey(from,p)+"|t"));
+    PHU.delete(phKey(to,p)); await phPut(to,p,{b:r.b,t,w:r.w,h:r.h,n:r.n,at:r.at,lite:r.lite}); n++; }
+  return n;
+}
 /* 使っている量（環境診断に出す） */
 async function phUsageText(){
   try{ const m=await phMetaGet(svId), ks=Object.keys(m); const b=ks.reduce((a,k)=>a+(m[k].n||0),0), refs=phRefs(S,D).size;
