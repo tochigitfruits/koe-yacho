@@ -884,6 +884,7 @@ img.phmiss{outline:2px dashed var(--rec);outline-offset:-2px}
       <span class="ver" id="svOut"></span>
     </fieldset>
     <p class="help">同じ調査を2つのタブ・ウインドウで同時に開くと、あとから変えた方の内容に揃えます。別々の調査なら、タブ・ウインドウごとに並行して使えます。</p>
+    <button type="button" class="add" id="svNx" hidden>試用版のデータを取り込む<small class="ver" style="display:block">試用版（5.0・5.1 の試用版）で入力した調査と写真を、この Pro に写します。試用版の側は変えません</small></button>
     <button type="button" class="add" id="svMerge">データを統合する（分担した調査を、今の調査にまとめる）</button>
     <span class="ver" id="svStore"></span>
     <label class="toggle" for="svStart"><span>アプリを開いたときの画面<small class="ver" style="display:block">この端末で覚えます。調査一覧からも、いつでもガイドを開けます</small></span><select id="svStart"><option value="last">前回の調査</option><option value="list">調査一覧</option><option value="guide">ガイド（新しい調査を作る）</option></select></label>
@@ -1168,6 +1169,16 @@ img.phmiss{outline:2px dashed var(--rec);outline-offset:-2px}
       <span class="ver" id="gphOut" aria-live="polite"></span>
     </fieldset>
     <div class="actions"><button type="button" id="gphClose">閉じる</button></div>
+  </div>
+</dialog>
+
+<dialog id="nxDlg" aria-labelledby="nxTitle">
+  <div class="sheet">
+    <h2 id="nxTitle" tabindex="-1" autofocus>試用版のデータを取り込む</h2>
+    <p class="help">この端末の試用版に入っている調査を、新しい調査としてこの Pro に写します（写真も一緒に写します）。今ある調査は変わりません。試用版の側のデータも、消さずにそのまま残します。</p>
+    <div id="nxList" class="pxdays"></div>
+    <span class="ver" id="nxOut" aria-live="polite"></span>
+    <div class="actions"><button type="button" id="nxClose">閉じる</button><button type="button" class="primary" id="nxGo">取り込む</button></div>
   </div>
 </dialog>
 
@@ -3020,7 +3031,7 @@ let rec=null, listening=false, ttsPause=false, processed=new Set(), wake=null, g
 /* 声の取り消しの間隔：voiceCtx＝処理中の発話の番号（ボタン・手入力は0） */
 let voiceCtx=0, utterSeq=0, lastVoiceUndo=0, undoUtter=-1, undoBlocked=false;
 const ECHO_RE=/^(撮りました|とりました|写真の列です|カメラのボタンを押してください|消しました|けしました|ケシマシタ|まとめて取り消しました|まとめて消しました|聞き取れません|聞き取れませんでした|ききとれません|入力できません|復唱します)$/;
-const APP_VER="Pro 5.1.1（2026-12-07）";
+const APP_VER="Pro 5.1.2（2026-12-07）";
 function makeRec(){
   const r=new SR(); r.lang="ja-JP"; r.interimResults=true; r.maxAlternatives=1;
   r.continuous=(S.mode==="cont");
@@ -5044,6 +5055,7 @@ function drawSurveys(){
     </div>`;
   }).join("");
   stUsage().then(t=>{ $("#svStore").textContent=t; });
+  try{ nxCheck(); }catch(e){}
 }
 $("#btnSurveys").onclick=()=>{
   if(listening||standby) stopRec(); clearPend();
@@ -6416,6 +6428,8 @@ const HELP=[
 "<ol><li>画面上の「調査一覧」で調査を作ります。初めてなら「ガイドで作る」で、調べること・作物を選ぶと項目と個体リストの候補が出ます（ほかに、今の調査の設定を使う／果実品質調査のひな形／空白から）。</li><li>「設定」の「調査項目」で、表の列を決めます。樹番号・処理区など先に分かっている列は「事前入力」、調査で測る列は「音声で入力」にします。</li><li>事前入力の列があれば、「個体リスト」で個体を並べます。</li><li>マイクを押して値を話します。入るたびに次のセルへ進みます。</li><li>終わったら「Excelで保存」か、設定の「バックアップを保存」で保存します。「集計・グラフ」で、処理区ごとの平均や推移をその場で確かめられます。</li></ol>"},
 {g:"start",id:"surveys",t:"調査一覧（複数の調査）",k:"新しい調査 作る 切り替え 空白から ひな形 削除 ファイルから作る 別の調査 複数 ちょうさいちらん くうはく ひながた さくじょ",b:
 "<p>調査ごとに、設定・個体リスト・全調査日のデータを分けてこの端末に保存します。「調査一覧」で調査を押すと切り替わり、入力中の調査は自動で保存されます。</p><ul><li><b>ガイドで作る</b>：調べること・作物を選んで、項目と個体リストを作ります（「ガイドで調査を作る」を参照）。</li><li><b>今の調査の設定を使う</b>：項目・個体リスト・読み上げなどを引き継ぎ、測定データは空で始めます。</li><li><b>果実品質調査のひな形</b>：標準の項目（樹番号・横径・果実重など）から始めます。</li><li><b>空白から</b>：標準の項目を使わず、項目を自分で作ります。作るとすぐ設定が開き、最初の項目名を打ち直せます。</li><li><b>ファイルから作る</b>：ひな形・バックアップ（.json）、このアプリのExcel・CSVから新しい調査を作ります。今の調査はそのまま残ります。</li></ul><p>一覧の「共有」でその調査の設定をひな形として配れ、「保存」でその調査のバックアップを、「削除」で調査ごと消せます（削除は元に戻せません）。別々の調査なら、タブ・ウインドウごとに並行して使えます。</p>"},
+{g:"start",id:"nextimp",t:"試用版のデータを取り込む",act:"list",k:"試用版 試用 next ネクスト 引き継ぎ 引き継ぐ 取り込む 移す 移行 データがない 消えた しようばん ひきつぎ とりこむ うつす",b:
+"<p>写真・育種調査の試用版（別のアドレスで公開していた 5.0・5.1 の試用版）は、今までのデータに触れないよう、保存場所を分けていました。そのため、試用版で入力した調査は、そのままではこの Pro に出ません。</p><p>試用版のデータがある端末では、「調査一覧」に「試用版のデータを取り込む」が出ます。押すと試用版の調査が並ぶので、取り込む調査に印を付けて「取り込む」を押します。新しい調査としてこの Pro に写り、写真も一緒に写ります。今ある調査も、試用版の側のデータも変わりません。</p><p>iPhone・iPad のホーム画面のアプリは、保存場所がアプリごとに別です。ボタンが出ないときは、試用版を開いて「調査一覧」の「保存」でバックアップを保存し、この Pro の「ファイルから作る」で読み込むと移せます。</p>"},
 {g:"start",id:"guide",t:"ガイドで調査を作る（作物・調べることから）",act:"guide",k:"ガイド 案内 はじめて 初めて 作物 野菜 果樹 水稲 麦 大豆 花き 土壌 生育調査 収量 病害虫 開花 品質 項目の候補 ウィザード がいど さくもつ やさい かじゅ すいとう どじょう しゅうりょう びょうがいちゅう",b:
 "<p>「調査一覧」の「ガイドで作る」で、質問に答えていくと新しい調査ができます。今の調査はそのまま残ります。</p><ol><li><b>何を調べるか</b>：果実・収穫物の品質、生育調査、収量調査、病害虫・障害の発生、開花・生育ステージ、土壌・サンプルの採取記録、そのほか。</li><li><b>作物・分野</b>：果樹・果菜類・葉茎菜・根菜類・水稲・麦・大豆・花き、または作物を決めない。作物名は調査名に使います。</li><li><b>調べる項目</b>：調べることと作物に合う項目の候補から選びます。日付・複数選択・カウンターの列も候補に入っています。選択肢の候補はここで直せ、候補にない項目も足せます。</li><li><b>個体の構成</b>：処理区・反復・樹番号・株番号などの事前入力の列を選び、<code>1-5</code> や <code>無処理、遮光</code> のように値を入れると、組み合わせで個体リストを作ります（5,000個体まで）。</li><li><b>調べ方</b>：1回の調査か経時調査か。経時調査では、初回の日・間隔・回数で調査日の予定も作れます。</li><li><b>入力のしかた</b>：進む順番（行単位・列単位）と読み上げ。</li><li><b>見本で確かめる</b>：調査名を決め、表の見本を見てから「この内容で作る」を押します。「ひな形を保存」で、同じ設定をファイルにしてほかの人に配れます。</li></ol><p>最初の画面の「手元の調査・ひな形から作る」では、これまでの調査の設定と個体リストを使って、測定データが空の調査を作れます。受け取ったひな形のファイルからも作れます。</p><p>作った後の項目の順番・名前・桁数・前回比などは、「設定」の「調査項目」で変えられます。</p>"},
 {g:"start",id:"startup",t:"アプリを開いたときの画面",k:"起動 開いたとき 最初の画面 前回の調査 調査一覧 ガイド きどう さいしょ",act:"list",b:
@@ -6590,6 +6604,7 @@ $("#helpQ").addEventListener("keydown",e=>{ if(e.key==="Escape"&&$("#helpQ").val
    v：版、d：日付（分かっているものだけ）、a：[説明、関係する説明書の id]
    載せるのは機能だけ（著作権・利用条件・利用コード・アイコンは載せない）。不具合の直しは「その他の不具合の修正」とだけ書く */
 const CHANGES=[
+{v:"Pro 5.1.2",d:"2026-12-07",a:[["試用版（5.0・5.1 の試用版）で入力した調査と写真を、この Pro へ取り込めるように（調査一覧の「試用版のデータを取り込む」。試用版のデータがある端末にだけ出る）","nextimp"]]},
 {v:"Pro 5.1.1",d:"2026-12-07",a:[["軽いバックアップ（データと小さい画像だけの .zip。メールでも送れる大きさ）で、写真つきの調査をほかの端末へ渡せるように（「写真を渡す・書き出す」）","photopass"],["原寸の写真を、番号のまま調査日ごとに書き出せるように（1つのファイルの大きさの上限で分ける・まだ渡していない写真だけ・USB メモリなどのフォルダーへ直接書き出す）。受け取った端末では「写真を戻す」で原寸が付く","photopass"],["データの統合で、写真の列は両方の写真を残し、グループ写真も取り込むように","merge"]]},
 {v:"Pro 5.1",d:"2026-12-04",a:[["育種調査に対応（ガイドの初めに「育種調査」。作物ごとに、育種で調べる項目・親や系統の列を選んで調査を作れる）","breed"],["個票：1つの個体の画面で、今の調査日の入力と、年ごと・調査日ごとのこれまでの値・写真を見られるように（収穫日の違う個体は、個票を呼んでその個体だけ入力。全体をまとめて調べるときは今までの表）","breed","breed#sBrOn"],["QR コードで個体・まとまり（トレーなど）を呼べるように（入力画面の「QRで呼ぶ」。すでに貼ってある、番号の文字だけのコードも読める）","breedqr"],["QR コードのラベルを出せるように（A4 に並べて印刷、ラベルプリンター用の画像と一覧。追加分だけ出す・番号を機械的にふる・系統や親を一緒に表示）","breedqr"],["声で野帳を使う前のデータ（系統・番号ごとにまとめた Excel・CSV）を、年ごとに取り込めるように","breedxi","io#ioXi"]]},
 {v:"Pro 5.0",d:"2026-12-04",a:[["写真を撮って、調査の記録に付けられるように（項目の種類「写真」。入力の順番の中で撮る列と、撮りたいときだけ付ける列。入力画面の「📷 写真」、声は「写真」）","photo","items#sItems"],["トレーごと・処理区ごと・調査全体など、まとまりで撮った写真を記録できるように（「グループ写真」。まとまりはその場で決められる）","photo"],["アプリ内カメラで、「撮影」の声でシャッターを切れるように（設定の「写真の撮り方」。iPhone・iPad は端末のカメラが初めの設定）","photo","other#sCam"],["写真の一覧と、まとめて保存（分かりやすい名前の写真と対応の表を .zip に）。CSV・Excel には写真のファイル名が入る","photosave"],["写真つきのバックアップ（.zip。自動保存のフォルダーでは、となりの写真のフォルダーに新しい写真だけを書き足す）","photosave","io#sBkPh"],["「ここまで」で、同じまとまりの残りの行を除外（なし）にして、次のまとまりへ進めるように（花ごとに雌しべの本数が違う調査などに）","exclude"],["個体リストの欄に、事前入力の列の候補・入力できる値が初めから入るように","list","list#sGen"]]},
@@ -8124,6 +8139,91 @@ $("#pxCap").addEventListener("change",()=>{ $("#pxCapBox").hidden=$("#pxCap").va
 $("#pxClose").onclick=()=>$("#pxDlg").close();
 $("#pxDlg").addEventListener("close",()=>{ PX.files=[]; PX.lite=null; PX.cache=null; if($("#phAllDlg").open) phAllDraw(); });
 $("#phAllPx").onclick=()=>pxOpen(); $("#ioPx").onclick=()=>pxOpen();
+/* ========= 5.1.2：試用版（koe-yacho-next）のデータを取り込む =========
+   試用版は、同じ置き場所（github.io）で保存先の名前だけを分けていた（docs/71 の 3.2）。その保存先を読むだけで開き、
+   調査を新しい調査として、写真を新しい調査の写真として写す。試用版の保存先には書き込まない・作らない。
+   取り込んだ控え（試用版の調査の id → この Pro の調査の id）は、この端末の localStorage に持つ */
+const NX={IDB:"koe-yacho-next",PH:"koe-yacho-next-photos",KEY:"koe-yacho-next",SV:"koe-yacho-next-surveys",DONE:"koe-yacho-v2-nextimp",list:null,has:null};
+/* あるときだけ開く（無い保管庫を作らない：初めて作られる所で取りやめる） */
+function nxOpenDb(name,stores){
+  return new Promise(ok=>{
+    if(!window.indexedDB){ ok(null); return; }
+    let r, fresh=false; try{ r=indexedDB.open(name); }catch(e){ ok(null); return; }
+    r.onupgradeneeded=()=>{ fresh=true; try{ r.transaction.abort(); }catch(e){} };
+    r.onsuccess=()=>{ const db=r.result; if(fresh||!stores.every(x=>db.objectStoreNames.contains(x))){ try{ db.close(); }catch(e){} ok(null); return; } ok(db); };
+    r.onerror=e=>{ try{ e.preventDefault(); }catch(_){} ok(null); }; r.onblocked=()=>ok(null); setTimeout(()=>ok(null),8000);
+  });
+}
+const nxReq=q=>new Promise((ok,ng)=>{ q.onsuccess=()=>ok(q.result); q.onerror=()=>ng(q.error); });
+const nxDone=()=>{ try{ const o=JSON.parse(localStorage.getItem(NX.DONE)||"{}"); return o&&typeof o==="object"?o:{}; }catch(e){ return {}; } };
+const nxEmpty=j=>!(j.D||[]).length&&!Object.values(j.S.sessions||{}).some(a=>Array.isArray(a)&&a.length)&&!(j.S.gph||[]).length;
+/* 試用版の調査の一覧（中身つき）。IndexedDB になければ、試用版が localStorage に保存していた分を見る */
+async function nxScan(){
+  const out=[];
+  const db=await nxOpenDb(NX.IDB,["surveys","meta"]);
+  if(db){
+    /* 読み出しは1回ずつ別のまとまりで行う（待っている間にまとまりが閉じる端末があるため） */
+    try{ const l=normList(await nxReq(db.transaction(["meta"],"readonly").objectStore("meta").get("surveys")));
+      for(const e of l.list){ const j=await nxReq(db.transaction(["surveys"],"readonly").objectStore("surveys").get(e.id)); if(j&&j.S&&Array.isArray(j.S.items)) out.push({id:e.id,e,j}); } }
+    catch(e){} finally{ try{ db.close(); }catch(e){} }
+  }
+  if(!out.length){
+    try{ let l=null; try{ l=JSON.parse(localStorage.getItem(NX.SV)||"null"); }catch(e){}
+      normList(l).list.forEach(e=>{ let j=null; try{ j=JSON.parse(localStorage.getItem(e.id==="main"?NX.KEY:NX.KEY+":"+e.id)||"null"); }catch(_){} if(j&&j.S&&Array.isArray(j.S.items)) out.push({id:e.id,e,j}); }); }catch(e){}
+  }
+  return out;
+}
+async function nxCheck(){
+  if(NEXT||!stReady) return;
+  if(NX.has===null){ NX.has=false; try{ NX.list=await nxScan(); NX.has=NX.list.some(x=>!nxEmpty(x.j)); }catch(e){} }
+  $("#svNx").hidden=!NX.has;
+}
+function nxDraw(){
+  const done=nxDone(), live=new Set(svGet().list.map(e=>e.id));
+  $("#nxList").innerHTML=(NX.list||[]).length?NX.list.map((x,i)=>{ const d=done[x.id], was=d&&live.has(d.id), emp=nxEmpty(x.j), ph=phRefs(x.j.S,x.j.D).size;
+    return `<label class="pxrow"><input type="checkbox" data-i="${i}"${was||emp?"":" checked"}><b>${esc(x.j.S.name||x.e.name||"調査")}</b><small class="ver">${esc(svInfoOf(x.j.S,x.j.D))}${ph?`・写真 ${ph}枚`:""}${x.e.updated?`・更新 ${esc(x.e.updated)}`:""}${was?`・取り込み済み（${esc(d.at||"")}）`:emp?"・データなし":""}</small></label>`; }).join("")
+    :`<p class="help">この端末に、試用版のデータは見つかりませんでした。iPhone・iPad のホーム画面のアプリは保存場所が別なので、試用版を開いた場所（Safari か、試用版のホーム画面のアプリ）でバックアップを保存し、この Pro の「ファイルから作る」で読み込むと移せます。</p>`;
+  $("#nxGo").disabled=!(NX.list||[]).length;
+}
+async function nxOpen(){
+  if(listening||standby) stopRec(); save();
+  $("#nxOut").textContent="試用版のデータを探しています…"; $("#nxList").innerHTML=""; if(!$("#nxDlg").open) $("#nxDlg").showModal();
+  try{ NX.list=await nxScan(); }catch(e){ NX.list=[]; }
+  $("#nxOut").textContent=""; nxDraw();
+}
+/* 試用版の調査 1つを、新しい調査として写す。写真は試用版の写真の保管庫から、番号のまま写す */
+async function nxImportOne(x,pdb){
+  const j=JSON.parse(JSON.stringify(x.j)), id=await svCreateRaw(j.S,j.D||[]); if(!id) throw new Error("この端末に保存できませんでした");
+  try{ await stPut(id,{S:j.S,D:j.D||[],cur:j.cur||{r:0,c:0},logs:Array.isArray(j.logs)?j.logs:[]}); }catch(e){}
+  const pids=[...phRefs(j.S,j.D)]; let n=0, miss=0;
+  if(pids.length&&phCan()){
+    for(const p of pids){
+      let r=null, t=null;
+      if(pdb){ try{ const s=pdb.transaction(["ph"],"readonly").objectStore("ph"); [r,t]=await Promise.all([nxReq(s.get(x.id+"|"+p)),nxReq(s.get(x.id+"|"+p+"|t"))]); }catch(e){} }
+      if(!r||!r.b){ miss++; continue; }
+      await phPut(id,p,{b:r.b,t:t||null,w:r.w,h:r.h,n:r.n,at:r.at,lite:r.lite}); n++;
+    }
+  } else miss=pids.length;
+  return {id,n,miss};
+}
+$("#svNx").onclick=()=>nxOpen();
+$("#nxClose").onclick=()=>$("#nxDlg").close();
+$("#nxGo").onclick=async()=>{
+  const out=$("#nxOut"), pick=[...$("#nxList").querySelectorAll("input[data-i]:checked")].map(e=>NX.list[+e.dataset.i]).filter(Boolean);
+  if(!pick.length){ out.textContent="取り込む調査に印を付けると、取り込めます。"; return; }
+  $("#nxGo").disabled=true; let ok=0, ph=0, miss=0, ng=0; const done=nxDone();
+  const pdb=await nxOpenDb(NX.PH,["ph"]);
+  try{
+    for(const x of pick){
+      out.textContent=`取り込んでいます…（${ok+ng+1} / ${pick.length}：${x.j.S.name||"調査"}）`;
+      try{ const r=await nxImportOne(x,pdb); ok++; ph+=r.n; miss+=r.miss; done[x.id]={id:r.id,at:today()}; }
+      catch(e){ ng++; out.textContent="取り込めませんでした："+phErr(e); }
+    }
+  } finally{ try{ pdb&&pdb.close(); }catch(e){} }
+  try{ localStorage.setItem(NX.DONE,JSON.stringify(done)); }catch(e){}
+  nxDraw(); drawSurveys();
+  out.textContent=`試用版の調査 ${ok}個を、新しい調査として取り込みました`+(ph?`（写真 ${ph}枚）`:"")+(miss?`。試用版に画像のなかった写真 ${miss}枚は、番号だけが入っています`:"")+(ng?`。取り込めなかった調査 ${ng}個`:"")+"。調査一覧から開けます。試用版の側のデータは、そのまま残っています。";
+};
 /* この端末の別の調査の写真を、今の調査へ写す（統合で使う）。原寸があれば原寸、なければ小さい画像 */
 async function phCopy(from,to,need){
   if(from===to) return 0; const mf=await phMetaGet(from), mt=await phMetaGet(to); let n=0;
