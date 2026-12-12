@@ -4,9 +4,20 @@ const fs = require('fs');
 const path = require('path');
 const out = [];
 function emit(text) { if (process.env.GITHUB_STEP_SUMMARY) fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, text + '\n'); else console.log(text); }
+// 毎日のチェック（GitHub API が使えない環境）が git だけで読めるように、結果を status.json に書く
+function writeStatus(conclusion, rows, note) {
+  const st = {
+    conclusion, note: note || '',
+    repo: process.env.GITHUB_REPOSITORY || '', sha: process.env.GITHUB_SHA || '', event: process.env.GITHUB_EVENT_NAME || '',
+    run_id: process.env.GITHUB_RUN_ID || '', run_url: process.env.GITHUB_RUN_ID ? `${process.env.GITHUB_SERVER_URL}/${process.env.GITHUB_REPOSITORY}/actions/runs/${process.env.GITHUB_RUN_ID}` : '',
+    finished_at: new Date().toISOString(),
+    tests: (rows || []).map(r => ({ title: r.title, status: r.status, error: r.err ? r.err.split('\n').slice(0, 6).join(' / ').slice(0, 600) : '' })),
+  };
+  fs.writeFileSync(path.join(__dirname, 'status.json'), JSON.stringify(st, null, 1));
+}
 let data;
 try { data = JSON.parse(fs.readFileSync(path.join(__dirname, 'results.json'), 'utf8')); }
-catch (e) { emit('## 動作テスト\n\nテスト結果のファイルがありません（テストが始まる前に止まりました）。ログを確かめてください。'); console.log('::error title=動作テスト::テスト結果のファイルがありません（テストが始まる前に止まりました）'); process.exit(0); }
+catch (e) { emit('## 動作テスト\n\nテスト結果のファイルがありません（テストが始まる前に止まりました）。ログを確かめてください。'); console.log('::error title=動作テスト::テスト結果のファイルがありません（テストが始まる前に止まりました）'); writeStatus('error', [], 'テスト結果のファイルがありません（テストが始まる前に止まりました）'); process.exit(0); }
 const rows = [];
 const walk = (suite, prefix) => {
   for (const s of suite.suites || []) walk(s, prefix);
@@ -49,6 +60,8 @@ for (const r of bad) {
   console.log(`::error title=${r.title.replace(/[,:\r\n]/g, ' ')}::${one}`);
 }
 emit(out.join('\n'));
+writeStatus(bad.length ? 'failure' : 'success', rows);
+fs.writeFileSync(path.join(__dirname, 'summary.md'), out.join('\n') + '\n');
 // ログにも同じまとめを出す（成果物を開かなくても gh api のログで読めるように）
 if (process.env.GITHUB_STEP_SUMMARY) console.log(out.join('\n'));
 console.log(`::notice title=動作テスト::${bad.length ? `${bad.length} 件の失敗` : 'すべて成功'}（${rows.length} 件）`);
