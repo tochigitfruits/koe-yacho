@@ -149,12 +149,12 @@ async function explore(page, w, { name = '', skip = [], maxClicks = 40, stateKey
   const keyOf = async () => { try { return stateKey ? String(await stateKey(page)) : page.url(); } catch (e) { return '?'; } };
   const startKey = await keyOf();
   let { n, labels } = await mark(page, skip, root);
-  let clicks = 0, restores = 0;
+  let clicks = 0, restores = 0; const failed = [];
   for (let i = 0; i < n && clicks < maxClicks && Date.now() < deadline; i++) {
     const loc = page.locator(`[data-e2e-i="${i}"]`).first();
     if (!(await loc.count()) || !(await loc.isVisible().catch(() => false))) continue;
     w.st.action = `${name ? name + '：' : ''}「${labels[i] || '?'}」を押した`;
-    try { await loc.click({ timeout: 1500 }); } catch (e) { continue; }
+    try { await loc.click({ timeout: 1500 }); } catch (e) { failed.push(`「${labels[i] || '?'}」${String(e.message || e).split('\n').find(l => /intercepts|not visible|outside|detached|not stable|not enabled/.test(l)) || String(e.message || e).split('\n')[0]}`.replace(/\s+/g, ' ').slice(0, 160)); continue; }
     clicks++;
     if (w.clicked.length < 2000) w.clicked.push(w.st.action);
     await page.waitForTimeout(250);
@@ -162,6 +162,7 @@ async function explore(page, w, { name = '', skip = [], maxClicks = 40, stateKey
     if (dialogs && depth === 0 && await openDialog(page)) {
       await explore(page, w, { name: `${name}（${labels[i]}のダイアログ）`, skip, maxClicks: 15, dialogs: false, depth: 1, deadline, stateKey: () => openDialog(page).then(String), restore: async () => {} });
       await closeDialogs(page);
+      ({ n, labels } = await mark(page, skip, root));   // ダイアログの中で付け直した印を元の画面に戻す
     } else if (await openDialog(page)) {
       await closeDialogs(page);
     }
@@ -176,6 +177,7 @@ async function explore(page, w, { name = '', skip = [], maxClicks = 40, stateKey
   }
   w.st.action = `${name || '画面'}の操作を終えた後`;
   try { base.info().annotations.push({ type: '押した数', description: `${name || '画面'}：${clicks}` }); } catch (e) { /* テストの外 */ }
+  if (failed.length) try { base.info().annotations.push({ type: '押せなかった数', description: `${name || '画面'}：${failed.length}：${failed.slice(0, 3).join(' ／ ')}` }); } catch (e) { /* テストの外 */ }
   return clicks;
 }
 

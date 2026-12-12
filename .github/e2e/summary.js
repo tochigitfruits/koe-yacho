@@ -14,9 +14,12 @@ const walk = (suite, prefix) => {
     const r = (t.results || [])[t.results.length - 1] || {};
     const status = r.status || t.status || 'unknown';
     const err = (r.errors || []).map(e => e.message || '').join('\n') || (r.error && r.error.message) || '';
-    const ann = ((r.annotations && r.annotations.length) ? r.annotations : (t.annotations || [])).filter(a => a.type === '押した数');
+    const all = (r.annotations && r.annotations.length) ? r.annotations : (t.annotations || []);
+    const ann = all.filter(a => a.type === '押した数');
+    const nf = all.filter(a => a.type === '押せなかった数');
+    const fails = nf.reduce((n, a) => n + (+(String(a.description).split('：')[1]) || 0), 0);
     const clicks = ann.reduce((n, a) => n + (+(String(a.description).split('：').pop()) || 0), 0);
-    rows.push({ file: sp.file, title: sp.title, status, err: err.replace(/\u001b\[[0-9;]*m/g, ''), ms: r.duration || 0, clicks: ann.length ? clicks : null });
+    rows.push({ file: sp.file, title: sp.title, status, err: err.replace(/\u001b\[[0-9;]*m/g, ''), ms: r.duration || 0, clicks: ann.length ? clicks : null, fails, failNotes: nf.map(a => String(a.description)) });
   }
 };
 for (const s of data.suites || []) walk(s, '');
@@ -24,9 +27,18 @@ const bad = rows.filter(r => !['passed', 'skipped'].includes(r.status));
 const mark = s => (s === 'passed' ? '✅ 成功' : s === 'skipped' ? '⏭️ 省略' : '❌ 失敗');
 out.push(`## 動作テスト：${bad.length ? `❌ ${bad.length} 件の失敗` : '✅ すべて成功'}（${rows.length} 件）`);
 out.push('');
-out.push('| テスト | 結果 | 押した部品 | 時間 |');
-out.push('|---|---|---|---|');
-for (const r of rows) out.push(`| ${r.title.replace(/\|/g, '/')} | ${mark(r.status)} | ${r.clicks == null ? '－' : r.clicks + ' 回'} | ${(r.ms / 1000).toFixed(1)} 秒 |`);
+out.push('| テスト | 結果 | 押した部品 | 押せなかった部品 | 時間 |');
+out.push('|---|---|---|---|---|');
+for (const r of rows) out.push(`| ${r.title.replace(/\|/g, '/')} | ${mark(r.status)} | ${r.clicks == null ? '－' : r.clicks + ' 回'} | ${r.fails ? r.fails + ' 個' : '－'} | ${(r.ms / 1000).toFixed(1)} 秒 |`);
+const noted = rows.filter(r => r.failNotes.length);
+if (noted.length) {
+  out.push('');
+  out.push('<details><summary>押せなかった部品（隠れている・他の部品に重なっているなど。不具合とは限りません）</summary>');
+  out.push('');
+  for (const r of noted) for (const f of r.failNotes) out.push(`- ${r.title}：${f.replace(/[<>|]/g, ' ')}`);
+  out.push('');
+  out.push('</details>');
+}
 for (const r of bad) {
   out.push('');
   out.push(`### ❌ ${r.title}`);
