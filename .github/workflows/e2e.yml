@@ -1,0 +1,50 @@
+name: 動作テスト（ブラウザ）
+# 公開アプリを実際のブラウザ（Chromium）で開き、例外・読み込み失敗・読み込み中のまま止まる状態がないかを確かめます。
+# テストの中身は .github/e2e/ にあります（アプリ本体のファイルは変えません）。
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+  schedule:
+    - cron: '30 19 * * *'   # 毎日 4:30（日本時間）
+    - cron: '30 7 * * *'    # 毎日 16:30（日本時間）
+permissions:
+  contents: read
+concurrency:
+  group: e2e-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  e2e:
+    name: ブラウザで開いて確かめる
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    defaults:
+      run:
+        working-directory: .github/e2e
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: .github/e2e/package-lock.json
+      - name: テストの道具を入れる
+        run: npm ci
+      - name: ブラウザを入れる
+        run: npx playwright install --with-deps chromium
+      - name: テストを実行
+        run: npx playwright test
+      - name: 結果のまとめ
+        if: always()
+        run: node summary.js
+      - name: 結果を保存
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-report
+          path: |
+            .github/e2e/playwright-report/
+            .github/e2e/test-results/
+            .github/e2e/results.json
+          retention-days: 14
+          if-no-files-found: ignore

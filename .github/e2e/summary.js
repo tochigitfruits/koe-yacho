@@ -1,0 +1,37 @@
+// テスト結果（results.json）から、Actions の「Summary」に出す日本語のまとめを作る。
+// 失敗したテストは ::error 行も出す（標準出力）（gh api の check-runs/{job_id}/annotations で読める）。
+const fs = require('fs');
+const path = require('path');
+const out = [];
+function emit(text) { if (process.env.GITHUB_STEP_SUMMARY) fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, text + '\n'); else console.log(text); }
+let data;
+try { data = JSON.parse(fs.readFileSync(path.join(__dirname, 'results.json'), 'utf8')); }
+catch (e) { emit('## 動作テスト\n\nテスト結果のファイルがありません（テストが始まる前に止まりました）。ログを確かめてください。'); console.log('::error title=動作テスト::テスト結果のファイルがありません（テストが始まる前に止まりました）'); process.exit(0); }
+const rows = [];
+const walk = (suite, prefix) => {
+  for (const s of suite.suites || []) walk(s, prefix);
+  for (const sp of suite.specs || []) for (const t of sp.tests || []) {
+    const r = (t.results || [])[t.results.length - 1] || {};
+    const status = r.status || t.status || 'unknown';
+    const err = (r.errors || []).map(e => e.message || '').join('\n') || (r.error && r.error.message) || '';
+    rows.push({ file: sp.file, title: sp.title, status, err: err.replace(/\u001b\[[0-9;]*m/g, ''), ms: r.duration || 0 });
+  }
+};
+for (const s of data.suites || []) walk(s, '');
+const bad = rows.filter(r => !['passed', 'skipped'].includes(r.status));
+const mark = s => (s === 'passed' ? '✅ 成功' : s === 'skipped' ? '⏭️ 省略' : '❌ 失敗');
+out.push(`## 動作テスト：${bad.length ? `❌ ${bad.length} 件の失敗` : '✅ すべて成功'}（${rows.length} 件）`);
+out.push('');
+out.push('| テスト | 結果 | 時間 |');
+out.push('|---|---|---|');
+for (const r of rows) out.push(`| ${r.title.replace(/\|/g, '/')} | ${mark(r.status)} | ${(r.ms / 1000).toFixed(1)} 秒 |`);
+for (const r of bad) {
+  out.push('');
+  out.push(`### ❌ ${r.title}`);
+  out.push('```');
+  out.push(r.err.split('\n').slice(0, 40).join('\n'));
+  out.push('```');
+  const one = r.err.split('\n').slice(0, 12).join(' / ').replace(/[\r\n%]/g, ' ').slice(0, 900);
+  console.log(`::error title=${r.title.replace(/[,:\r\n]/g, ' ')}::${one}`);
+}
+emit(out.join('\n'));

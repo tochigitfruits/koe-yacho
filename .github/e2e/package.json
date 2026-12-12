@@ -1,0 +1,7 @@
+{
+  "name": "e2e",
+  "private": true,
+  "description": "公開アプリのブラウザ動作テスト（GitHub Actions 用。アプリ本体には含めない）",
+  "scripts": { "test": "playwright test" },
+  "devDependencies": { "@playwright/test": "1.66.0" }
+}
