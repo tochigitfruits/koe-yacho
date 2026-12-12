@@ -9,7 +9,7 @@ on:
     - cron: '30 19 * * *'   # 毎日 4:30（日本時間）
     - cron: '30 7 * * *'    # 毎日 16:30（日本時間）
 permissions:
-  contents: read
+  contents: write   # 結果を e2e-status ブランチに置くため（main には書かない）
 concurrency:
   group: e2e-${{ github.ref }}
   cancel-in-progress: true
@@ -37,6 +37,20 @@ jobs:
       - name: 結果のまとめ
         if: always()
         run: node summary.js
+      - name: 結果を e2e-status ブランチに置く（毎日のチェックが git だけで読めるように）
+        if: always() && github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          [ -f status.json ] || exit 0
+          rm -rf /tmp/e2e-status && mkdir /tmp/e2e-status
+          cp status.json /tmp/e2e-status/
+          [ -f summary.md ] && cp summary.md /tmp/e2e-status/
+          cd /tmp/e2e-status
+          git init -q -b e2e-status
+          git add .
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -qm "動作テストの結果（${GITHUB_SHA::7}・${GITHUB_EVENT_NAME}）"
+          git push -qf "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" e2e-status
       - name: 結果を保存
         if: always()
         uses: actions/upload-artifact@v5
