@@ -144,7 +144,7 @@ async function closeDialogs(page) {
 // 画面の部品を順に押す。
 //  stateKey(page) が押す前と変わったら restore(page) で元の画面に戻して続ける。
 //  ダイアログが開いたら、その中の部品も押してから閉じる。
-async function explore(page, w, { name = '', skip = [], maxClicks = 40, stateKey, restore, maxRestores = 12, dialogs = true, depth = 0, deadline, root } = {}) {
+async function explore(page, w, { name = '', skip = [], maxClicks = 40, stateKey, restore, maxRestores = 12, dialogs = true, depth = 0, deadline, root, afterClick } = {}) {
   deadline = deadline || Date.now() + 120000;
   const keyOf = async () => { try { return stateKey ? String(await stateKey(page)) : page.url(); } catch (e) { return '?'; } };
   const startKey = await keyOf();
@@ -154,13 +154,14 @@ async function explore(page, w, { name = '', skip = [], maxClicks = 40, stateKey
     const loc = page.locator(`[data-e2e-i="${i}"]`).first();
     if (!(await loc.count()) || !(await loc.isVisible().catch(() => false))) continue;
     w.st.action = `${name ? name + '：' : ''}「${labels[i] || '?'}」を押した`;
-    try { await loc.click({ timeout: 1500 }); } catch (e) { failed.push(`「${labels[i] || '?'}」${String(e.message || e).split('\n').find(l => /intercepts|not visible|outside|detached|not stable|not enabled/.test(l)) || String(e.message || e).split('\n')[0]}`.replace(/\s+/g, ' ').slice(0, 160)); continue; }
+    try { await loc.click({ timeout: 1500 }); } catch (e) { failed.push(`「${labels[i] || '?'}」${String(e.message || e).split('\n').find(l => /intercepts|not visible|outside|detached|not stable|not enabled/.test(l)) || String(e.message || e).split('\n')[0]}`.replace(/\u001b\[[0-9;]*m/g, '').replace(/\s+/g, ' ').slice(0, 160)); continue; }
     clicks++;
     if (w.clicked.length < 2000) w.clicked.push(w.st.action);
     await page.waitForTimeout(250);
+    if (afterClick && await afterClick(page, w)) ({ n, labels } = await mark(page, skip, root));   // アプリ独自の重ね表示（操作案内など）を片付けたら印を付け直す
     if (originOf(page.url()) !== w.origin) { if (restore) await restore(page); else await page.goBack().catch(() => {}); ({ n, labels } = await mark(page, skip, root)); restores++; continue; }
     if (dialogs && depth === 0 && await openDialog(page)) {
-      await explore(page, w, { name: `${name}（${labels[i]}のダイアログ）`, skip, maxClicks: 15, dialogs: false, depth: 1, deadline, stateKey: () => openDialog(page).then(String), restore: async () => {} });
+      await explore(page, w, { name: `${name}（${labels[i]}のダイアログ）`, skip, maxClicks: 15, dialogs: false, depth: 1, deadline, stateKey: () => openDialog(page).then(String), restore: async () => {}, afterClick });
       await closeDialogs(page);
       ({ n, labels } = await mark(page, skip, root));   // ダイアログの中で付け直した印を元の画面に戻す
     } else if (await openDialog(page)) {
