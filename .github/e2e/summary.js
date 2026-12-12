@@ -37,3 +37,6 @@ for (const r of bad) {
   console.log(`::error title=${r.title.replace(/[,:\r\n]/g, ' ')}::${one}`);
 }
 emit(out.join('\n'));
+// ログにも同じまとめを出す（成果物を開かなくても gh api のログで読めるように）
+if (process.env.GITHUB_STEP_SUMMARY) console.log(out.join('\n'));
+console.log(`::notice title=動作テスト::${bad.length ? `${bad.length} 件の失敗` : 'すべて成功'}（${rows.length} 件）`);
