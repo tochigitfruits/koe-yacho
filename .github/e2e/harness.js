@@ -45,7 +45,7 @@ function makeWatcher(page, siteOrigin) {
     add('読み込み失敗', `${t} ${short(u)}`);
   });
   page.on('dialog', d => d.dismiss().catch(() => {}));                   // 確認・警告のダイアログは「キャンセル」で閉じる
-  return { issues, blocked, st, add, origin: siteOrigin };
+  return { issues, blocked, st, add, origin: siteOrigin, clicked: [] };
 }
 
 // テストごとの準備：外部通信の制限、印刷の無効化、新しいタブを閉じる、問題の記録
@@ -63,6 +63,7 @@ const test = base.extend({
     context.on('page', p => { if (p !== page) p.close().catch(() => {}); });
     const w = makeWatcher(page, siteOrigin);
     await use(w);
+    if (w.clicked.length) await testInfo.attach('押した部品', { body: w.clicked.join('\n'), contentType: 'text/plain' });
     if (w.blocked.size) await testInfo.attach('止めた外部通信', { body: [...w.blocked].join('\n'), contentType: 'text/plain' });
     if (w.issues.length) {
       await testInfo.attach('見つかった問題', { body: JSON.stringify(w.issues, null, 2), contentType: 'application/json' });
@@ -81,23 +82,30 @@ async function expectNotStuck(page, w, text, timeout = 15000) {
 
 // サービスワーカーを登録するページは、制御が始まるまで待つ（初回の自動読み直しで操作が途切れないように）
 async function settleServiceWorker(page, w, { required = false, timeout = 15000 } = {}) {
-  const r = await page.evaluate(async t => {
+  const check = () => page.evaluate(async t => {
     if (!('serviceWorker' in navigator)) return 'none';
+    const sleep = ms => new Promise(f => setTimeout(f, ms));
     const t0 = Date.now();
-    while (Date.now() - t0 < 2500) { if (await navigator.serviceWorker.getRegistration()) break; await new Promise(f => setTimeout(f, 250)); }
-    const reg = await navigator.serviceWorker.getRegistration();
-    if (!reg) return 'noreg';
-    while (Date.now() - t0 < t) {
-      if (reg.active && navigator.serviceWorker.controller) return 'ok';
-      if (!reg.installing && !reg.waiting && !reg.active) return 'failed';
-      await new Promise(f => setTimeout(f, 250));
-    }
-    return reg.active ? 'active' : 'timeout';
+    while (Date.now() - t0 < 2500 && !(await navigator.serviceWorker.getRegistration())) await sleep(250);
+    if (!(await navigator.serviceWorker.getRegistration())) return 'noreg';
+    // ready は、このページの範囲で動いている Service Worker ができたときに解決する
+    const r = await Promise.race([navigator.serviceWorker.ready.then(() => 'ready'), sleep(t).then(() => 'timeout')]);
+    if (r !== 'ready') return r;
+    const t1 = Date.now();
+    while (Date.now() - t1 < 3000 && !navigator.serviceWorker.controller) await sleep(200);
+    return navigator.serviceWorker.controller ? 'ok' : 'ready';
   }, timeout).catch(() => 'reloaded');
+  let r = await check();
+  if (r === 'reloaded') {   // 初回の自動読み直しで中断したときは、読み直した後でもう一度確かめる
+    await page.waitForLoadState('load').catch(() => {});
+    await page.waitForTimeout(500);
+    r = await check();
+    if (r === 'reloaded') r = 'ok';
+  }
   await page.waitForLoadState('load').catch(() => {});
   await page.waitForTimeout(800);
   // 登録したのに動き出さない（キャッシュする一覧のファイルが無いなど）ときは常に知らせる。required のときは登録が無いことも知らせる
-  if (['failed', 'timeout'].includes(r) || (required && ['none', 'noreg'].includes(r))) w.add('オフライン対応（Service Worker）', `Service Worker が動き出しません（${r}）`);
+  if (r === 'timeout' || (required && ['none', 'noreg'].includes(r))) w.add('オフライン対応（Service Worker）', `Service Worker が ${timeout / 1000} 秒たっても動き出しません（${r}）`);
   return r;
 }
 
@@ -138,7 +146,7 @@ async function closeDialogs(page) {
 //  ダイアログが開いたら、その中の部品も押してから閉じる。
 async function explore(page, w, { name = '', skip = [], maxClicks = 40, stateKey, restore, maxRestores = 12, dialogs = true, depth = 0, deadline, root } = {}) {
   deadline = deadline || Date.now() + 120000;
-  const keyOf = async () => (stateKey ? stateKey(page).catch(() => '?') : page.url());
+  const keyOf = async () => { try { return stateKey ? String(await stateKey(page)) : page.url(); } catch (e) { return '?'; } };
   const startKey = await keyOf();
   let { n, labels } = await mark(page, skip, root);
   let clicks = 0, restores = 0;
@@ -148,6 +156,7 @@ async function explore(page, w, { name = '', skip = [], maxClicks = 40, stateKey
     w.st.action = `${name ? name + '：' : ''}「${labels[i] || '?'}」を押した`;
     try { await loc.click({ timeout: 1500 }); } catch (e) { continue; }
     clicks++;
+    if (w.clicked.length < 2000) w.clicked.push(w.st.action);
     await page.waitForTimeout(250);
     if (originOf(page.url()) !== w.origin) { if (restore) await restore(page); else await page.goBack().catch(() => {}); ({ n, labels } = await mark(page, skip, root)); restores++; continue; }
     if (dialogs && depth === 0 && await openDialog(page)) {
@@ -166,6 +175,7 @@ async function explore(page, w, { name = '', skip = [], maxClicks = 40, stateKey
     }
   }
   w.st.action = `${name || '画面'}の操作を終えた後`;
+  try { base.info().annotations.push({ type: '押した数', description: `${name || '画面'}：${clicks}` }); } catch (e) { /* テストの外 */ }
   return clicks;
 }
 

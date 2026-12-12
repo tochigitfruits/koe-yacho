@@ -24,5 +24,7 @@ module.exports = defineConfig({
     url: `http://127.0.0.1:${PORT}/`,
     reuseExistingServer: false,
     timeout: 30000,
+    stdout: 'ignore',
+    stderr: 'ignore',   // 配信のアクセス記録はログに出さない
   },
 });
