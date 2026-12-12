@@ -144,6 +144,18 @@ async function closeDialogs(page) {
 // 画面の部品を順に押す。
 //  stateKey(page) が押す前と変わったら restore(page) で元の画面に戻して続ける。
 //  ダイアログが開いたら、その中の部品も押してから閉じる。
+// アプリが自分で再読み込みした（Service Worker の更新など）ときに、読み込みが終わるのを待ってやり直す
+async function safeEval(page, fn, arg) {
+  for (let k = 0; ; k++) {
+    try { return await page.evaluate(fn, arg); }
+    catch (e) {
+      if (k >= 3 || !/Execution context was destroyed|navigation/.test(String(e.message || e))) throw e;
+      await page.waitForLoadState('load').catch(() => {});
+      await page.waitForTimeout(500);
+    }
+  }
+}
+
 async function explore(page, w, { name = '', skip = [], maxClicks = 40, stateKey, restore, maxRestores = 12, dialogs = true, depth = 0, deadline, root, afterClick } = {}) {
   deadline = deadline || Date.now() + 120000;
   const keyOf = async () => { try { return stateKey ? String(await stateKey(page)) : page.url(); } catch (e) { return '?'; } };
@@ -189,4 +201,4 @@ async function freshGoto(page, url) {
   await page.goto(url, { waitUntil: 'load' });
 }
 
-module.exports = { test, expect, explore, expectNotStuck, settleServiceWorker, closeDialogs, mark, freshGoto };
+module.exports = { test, expect, explore, expectNotStuck, settleServiceWorker, closeDialogs, mark, freshGoto, safeEval };
