@@ -147,6 +147,7 @@ async function closeDialogs(page) {
 async function explore(page, w, { name = '', skip = [], maxClicks = 40, stateKey, restore, maxRestores = 12, dialogs = true, depth = 0, deadline, root, afterClick } = {}) {
   deadline = deadline || Date.now() + 120000;
   const keyOf = async () => { try { return stateKey ? String(await stateKey(page)) : page.url(); } catch (e) { return '?'; } };
+  if (afterClick) await afterClick(page, w);   // 開いた時点で出ている重ね表示を先に片付ける
   const startKey = await keyOf();
   let { n, labels } = await mark(page, skip, root);
   let clicks = 0, restores = 0; const failed = [];
