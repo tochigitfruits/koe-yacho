@@ -8,7 +8,7 @@ module.exports = defineConfig({
   testMatch: /.*\.spec\.js/,
   timeout: 240000,
   retries: 0,
-  workers: 2,
+  workers: 3,
   reporter: [['list'], ['json', { outputFile: 'results.json' }], ['html', { open: 'never', outputFolder: 'playwright-report' }]],
   use: {
     baseURL: `http://127.0.0.1:${PORT}`,

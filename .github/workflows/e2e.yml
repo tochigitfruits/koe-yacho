@@ -38,7 +38,7 @@ jobs:
         if: always()
         run: node summary.js
       - name: 結果を e2e-status ブランチに置く（毎日のチェックが git だけで読めるように）
-        if: always() && github.ref == 'refs/heads/main'
+        if: always() && github.ref_type == 'branch' && !startsWith(github.ref_name, 'e2e-status')
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -46,11 +46,14 @@ jobs:
           rm -rf /tmp/e2e-status && mkdir /tmp/e2e-status
           cp status.json /tmp/e2e-status/
           [ -f summary.md ] && cp summary.md /tmp/e2e-status/
+          [ -d shots ] && cp -r shots /tmp/e2e-status/   # 画面の写真（いろいろな幅）
           cd /tmp/e2e-status
           git init -q -b e2e-status
           git add .
           git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -qm "動作テストの結果（${GITHUB_SHA::7}・${GITHUB_EVENT_NAME}）"
-          git push -qf "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" e2e-status
+          # main の結果は e2e-status、ほかのブランチ（テストの手直し用）は e2e-status-ブランチ名 に置く
+          DEST=e2e-status; [ "$GITHUB_REF_NAME" = main ] || DEST="e2e-status-$GITHUB_REF_NAME"
+          git push -qf "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "HEAD:refs/heads/$DEST"
       - name: 結果を保存
         if: always()
         uses: actions/upload-artifact@v5
