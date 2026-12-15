@@ -672,6 +672,7 @@ img.phmiss{outline:2px dashed var(--rec);outline-offset:-2px}
 .pxfile span{flex:1 1 12em;min-width:0;overflow-wrap:anywhere}
 .pxfile button{flex:0 0 auto;padding:6px 12px}
 .nextbadge{font-size:.6rem;background:var(--accent);color:var(--accent-ink);border-radius:6px;padding:2px 6px;margin-left:6px;vertical-align:middle;font-weight:700}
+@media (max-width:380px){.celltools button{white-space:normal;word-break:keep-all;line-height:1.25}}
 </style>
 </head>
 <body>
@@ -771,7 +772,7 @@ img.phmiss{outline:2px dashed var(--rec);outline-offset:-2px}
     </div>
     <div class="celltools">
       <button type="button" id="btnClear">クリア<span>値を消す</span></button>
-      <button type="button" id="btnShift">削除して詰める<span>後ろを1つ前へ</span></button>
+      <button type="button" id="btnShift">削除して<wbr>詰める<span>後ろを1つ前へ</span></button>
       <button type="button" id="btnDelRow" class="danger2">行を削除<span>行ごと消して詰める</span></button>
       <button type="button" id="btnRange" aria-pressed="false">範囲選択<span>タップで範囲</span></button>
       <button type="button" id="btnCopy">コピー<span>選択した値</span></button>
@@ -3031,7 +3032,7 @@ let rec=null, listening=false, ttsPause=false, processed=new Set(), wake=null, g
 /* 声の取り消しの間隔：voiceCtx＝処理中の発話の番号（ボタン・手入力は0） */
 let voiceCtx=0, utterSeq=0, lastVoiceUndo=0, undoUtter=-1, undoBlocked=false;
 const ECHO_RE=/^(撮りました|とりました|写真の列です|カメラのボタンを押してください|消しました|けしました|ケシマシタ|まとめて取り消しました|まとめて消しました|聞き取れません|聞き取れませんでした|ききとれません|入力できません|復唱します)$/;
-const APP_VER="Pro 5.1.2（2026-12-07）";
+const APP_VER="Pro 5.1.3（2026-12-16）";
 function makeRec(){
   const r=new SR(); r.lang="ja-JP"; r.interimResults=true; r.maxAlternatives=1;
   r.continuous=(S.mode==="cont");

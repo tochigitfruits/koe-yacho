@@ -153,6 +153,9 @@ th.gstart,td.gstart{border-left:3px solid var(--accent)}
 .grp{display:block;font-size:.8rem;font-weight:400;color:var(--muted)}
 .seg{grid-template-columns:repeat(auto-fit,minmax(9em,1fr))!important}
 .manual{gap:6px}.manual button{padding:0 12px!important;flex:none}
+.panel,.sheet,.item,fieldset,.field{grid-template-columns:minmax(0,1fr)}
+.cmds{grid-template-columns:repeat(5,minmax(0,1fr))}
+@media (max-width:420px){.cmds{grid-template-columns:repeat(3,minmax(0,1fr))}.cmds button span{font-size:.72rem!important}}
 </style>
 </head>
 <body>
@@ -572,7 +575,7 @@ function handleText(raw, fromVoice){
 /* ========= 音声 ========= */
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
 let rec=null, listening=false, ttsPause=false, processed=new Set(), wake=null, gestureStart=false;
-const APP_VER="v2.5.1（2026-10-15）";
+const APP_VER="v2.5.2（2026-12-16）";
 function makeRec(){
   const r=new SR(); r.lang="ja-JP"; r.interimResults=true; r.maxAlternatives=1;
   r.continuous=(S.mode==="cont");
